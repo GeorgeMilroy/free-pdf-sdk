@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/core", "crates/viewer", "crates/brand", "tests"]
 
 [workspace.package]
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -22,8 +22,8 @@ pdfcraft-crypt = { git = "https://github.com/storytold/pdfcraft", rev = "d47adef
 pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
 pdfcraft-annot = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
 
-fps-core = { path = "crates/core", version = "0.2.6" }
-fps-brand = { path = "crates/brand", version = "0.2.6" }
+fps-core = { path = "crates/core", version = "0.2.7" }
+fps-brand = { path = "crates/brand", version = "0.2.7" }
 
 eframe = { version = "0.37", default-features = false }
 egui = "0.37"
