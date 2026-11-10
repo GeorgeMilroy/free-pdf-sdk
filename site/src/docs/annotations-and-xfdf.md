@@ -273,16 +273,20 @@ and server code that reads or rewrites `title` attributes doesn't need to change
 ### Known losses
 
 Importing XFDF keeps every annotation with its author, page, colour, contents, replies,
-rectangle, ink, vertices, callouts and pop-ups. These details are not kept:
+rectangle, ink, vertices, callouts and pop-ups, and its formatting: rich text
+(`<contents-richtext>`), default style, border width, style and dash pattern, cloudy borders,
+line leaders and captions, and the intent (`intent` or `IT`). An appearance stream
+(`<appearance>`) is kept when the viewer can read it, so a custom stamp keeps its artwork;
+redaction marks are always drawn by the viewer. These details are not kept:
 
 | Lost | Effect |
 |---|---|
 | Measurement dictionaries (`<measure>`) | Measurements import as plain lines and polygons with their text (for example "105.83 mm"); the scale is not kept. |
-| Intents other than callouts (`LineDimension`, `PolygonCloud`, `FreeTextTypeWriter`) | Shown as plain lines, polygons and text boxes. |
-| Rich text (`<contents-richtext>`) | The plain `<contents>` is used; fonts, colours and sizes inside the text are lost. |
-| Appearance streams (`<appearance>`) | Stamps are redrawn by the viewer: standard stamps keep their name, custom stamp artwork is lost. |
 | File attachment and sound data | The annotation stays, its file does not. |
-| Line leader extras, dash patterns, cloud borders | Drawn without them. |
+
+`exportXfdf()` writes the same formatting, and each stamp's appearance with the pictures it
+draws. A document with large image stamps therefore exports large XFDF: keep it under the
+32 MiB that `importXfdf()` accepts if you store it to import again.
 
 ### Check your stored XFDF
 

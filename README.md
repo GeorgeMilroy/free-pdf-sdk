@@ -45,8 +45,8 @@ on or off, and every menu, toolbar and shortcut follows.
 Structure, furniture, electrical, plumbing, dimensions, revisions: CAD exports keep them on PDF
 layers. The Layers panel lists every layer in the drawing and switches it on or off, and the page
 redraws instantly. Hide the furniture to show the client the shell as it will be built; keep only
-structure and dimensions for a clean setting-out drawing. Printing follows what is shown; the file
-itself is untouched.
+structure and dimensions for a clean setting-out drawing. Printing follows what is shown, except a
+layer the drawing itself marks as print-only or screen-only; the file itself is untouched.
 
 ## A complete PDF toolkit. Only the parts you switch on.
 

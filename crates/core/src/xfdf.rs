@@ -29,8 +29,32 @@ pub const ANNOTATION_ELEMENTS: &[&str] = &[
     "redact",
 ];
 
-/// The deepest element nesting accepted (real XFDF is about 6 deep).
-const MAX_DEPTH: usize = 256;
+/// The annotation subtypes pdfcraft's XFDF export writes, as written in the PDF (it compares them
+/// exactly): the [`ANNOTATION_ELEMENTS`].
+pub const ANNOTATION_SUBTYPES: &[&str] = &[
+    "Text",
+    "FreeText",
+    "Line",
+    "Square",
+    "Circle",
+    "Polygon",
+    "PolyLine",
+    "Highlight",
+    "Underline",
+    "Squiggly",
+    "StrikeOut",
+    "Stamp",
+    "Caret",
+    "Ink",
+    "FileAttachment",
+    "Sound",
+    "Redact",
+];
+
+/// The deepest element nesting accepted: pdfcraft's own import limit, so what passes here pdfcraft
+/// reads too, and the SDK's own export (a comment's rich text nests at most 512 levels in it)
+/// imports again. Real XFDF is about 6 deep; the parser reads nesting without recursion.
+const MAX_DEPTH: usize = 1_024;
 
 /// One annotation element of an XFDF document.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -53,14 +77,40 @@ pub struct XfdfAnnot {
     pub state: Option<String>,
 }
 
-/// Reads the annotations of an XFDF document, in document order.
+/// Reads the annotations of an XFDF document a host sent, in document order.
 pub fn read(xfdf: &str) -> Result<Vec<XfdfAnnot>, RpcError> {
+    check_host_xfdf(xfdf)?;
+    read_any(xfdf)
+}
+
+/// What a host's XFDF must keep to before it is parsed: at most 32 MiB, nested at most
+/// [`MAX_DEPTH`] levels.
+pub fn check_host_xfdf(xfdf: &str) -> Result<(), RpcError> {
     if xfdf.len() > MAX_XFDF_BYTES {
         return Err(RpcError::new(ErrorCode::TooLarge, "the XFDF is larger than 32 MiB"));
     }
     if nesting_depth(xfdf) > MAX_DEPTH {
         return Err(RpcError::new(ErrorCode::XfdfInvalid, "the XFDF is nested too deeply"));
     }
+    Ok(())
+}
+
+/// [`read`] for XFDF the SDK exported from the document itself (`getAnnotations` and the counts
+/// around imports and deletions). The host's limits don't apply: they bound what a host sends,
+/// not what a document holds. A stamp's `<appearance>` (its artwork) is left out before parsing,
+/// as the listing doesn't use it. A comment's rich text is markup pdfcraft checked on its own
+/// (nested at most 512 levels; the parser reads nesting without recursion); if the whole export
+/// still doesn't parse with it (the parser's limits are per document), it is read without rich
+/// text, which lists a comment that has only rich text without its text.
+pub fn read_export(xfdf: &str) -> Result<Vec<XfdfAnnot>, RpcError> {
+    let lean = strip_elements(xfdf, &["appearance"]);
+    match read_any(&lean) {
+        Ok(list) => Ok(list),
+        Err(_) => read_any(&strip_elements(&lean, &["contents-richtext"])),
+    }
+}
+
+fn read_any(xfdf: &str) -> Result<Vec<XfdfAnnot>, RpcError> {
     let opts = roxmltree::ParsingOptions { allow_dtd: false, ..roxmltree::ParsingOptions::default() };
     let doc = roxmltree::Document::parse_with_options(xfdf, opts).map_err(|e| RpcError::new(ErrorCode::XfdfInvalid, format!("not XFDF: {e}")))?;
     let root = doc.root_element();
@@ -131,30 +181,175 @@ fn normalize_color(s: &str) -> Option<String> {
     (hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("#{}", hex.to_ascii_uppercase()))
 }
 
-/// How deeply elements nest, from a quick scan of the tags (an upper bound is enough).
-fn nesting_depth(xml: &str) -> usize {
-    let bytes = xml.as_bytes();
-    let (mut depth, mut max) = (0usize, 0usize);
+/// What a tag of an XML text is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TagKind {
+    Open,
+    Close,
+    /// A tag that closes itself (`<x/>`).
+    Empty,
+}
+
+/// A tag of an XML text: its name, where it starts (its `<`) and ends (past its `>`), and kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Tag<'a> {
+    name: &'a str,
+    start: usize,
+    end: usize,
+    kind: TagKind,
+}
+
+/// Where `needle` next starts in `hay` at or after `from`.
+fn find(hay: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
+    hay.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|p| from.saturating_add(p))
+}
+
+/// The element tags of `xml` in order, as pdfcraft's own XML scan reads them: comments, CDATA
+/// sections, processing instructions and the DOCTYPE are skipped, and so is a quoted attribute
+/// value, where `>` and `/` may stand. A stray `<` in text (not well-formed XML) reads as a tag,
+/// which only makes the depth larger.
+fn tags(xml: &str) -> Vec<Tag<'_>> {
+    let b = xml.as_bytes();
+    let mut out = Vec::new();
     let mut i = 0usize;
-    while let Some(&b) = bytes.get(i) {
-        if b == b'<' {
-            match bytes.get(i.saturating_add(1)) {
-                Some(b'/') => depth = depth.saturating_sub(1),
-                Some(b'?' | b'!') => {}
-                _ => {
-                    // Self-closing tags (`<x/>`) don't nest.
-                    let end = bytes.get(i..).and_then(|rest| rest.iter().position(|&c| c == b'>')).map(|p| i.saturating_add(p));
-                    let self_closing = end.and_then(|e| e.checked_sub(1)).and_then(|e| bytes.get(e)) == Some(&b'/');
-                    if !self_closing {
-                        depth = depth.saturating_add(1);
-                        max = max.max(depth);
-                    }
-                }
-            }
+    while let Some(&c) = b.get(i) {
+        if c != b'<' {
+            i = i.saturating_add(1);
+            continue;
         }
-        i = i.saturating_add(1);
+        let rest = b.get(i..).unwrap_or_default();
+        // Past the next `needle` at or after `from`, or the end of the text.
+        let past = |needle: &[u8], from: usize| find(b, from, needle).map_or(b.len(), |p| p.saturating_add(needle.len()));
+        if rest.starts_with(b"<!--") {
+            i = past(b"-->", i.saturating_add(4));
+            continue;
+        }
+        if rest.starts_with(b"<![CDATA[") {
+            i = past(b"]]>", i.saturating_add(9));
+            continue;
+        }
+        if rest.starts_with(b"<?") {
+            i = past(b"?>", i.saturating_add(2));
+            continue;
+        }
+        if rest.starts_with(b"<!") {
+            i = past(b">", i.saturating_add(2));
+            continue;
+        }
+        let close = rest.starts_with(b"</");
+        let name_start = i.saturating_add(if close { 2 } else { 1 });
+        // The tag runs to its first `>` outside a quoted value; `last` is its last byte that
+        // isn't white space, outside the quotes.
+        let (mut j, mut quote, mut last, mut name_end) = (name_start, 0u8, 0u8, None);
+        while let Some(&c) = b.get(j) {
+            if quote != 0 {
+                if c == quote {
+                    quote = 0;
+                    last = c;
+                }
+            } else if c == b'>' {
+                break;
+            } else if c == b'"' || c == b'\'' {
+                quote = c;
+                last = c;
+                name_end.get_or_insert(j);
+            } else if c.is_ascii_whitespace() {
+                name_end.get_or_insert(j);
+            } else {
+                if c == b'/' {
+                    name_end.get_or_insert(j);
+                }
+                last = c;
+            }
+            j = j.saturating_add(1);
+        }
+        let end = j.saturating_add(1).min(b.len());
+        let name = xml.get(name_start..name_end.unwrap_or(j)).unwrap_or_default();
+        let kind = if close {
+            TagKind::Close
+        } else if last == b'/' {
+            TagKind::Empty
+        } else {
+            TagKind::Open
+        };
+        out.push(Tag { name, start: i, end, kind });
+        i = end;
+    }
+    out
+}
+
+/// How deep the elements of `xml` nest: an upper bound, as [`tags`] reads them.
+fn nesting_depth(xml: &str) -> usize {
+    let (mut depth, mut max) = (0usize, 0usize);
+    for tag in tags(xml) {
+        match tag.kind {
+            TagKind::Open => {
+                depth = depth.saturating_add(1);
+                max = max.max(depth);
+            }
+            TagKind::Close => depth = depth.saturating_sub(1),
+            TagKind::Empty => max = max.max(depth.saturating_add(1)),
+        }
     }
     max
+}
+
+/// How many elements an annotation's own child is inside: `<xfdf>`, `<annots>` and the
+/// annotation's element.
+const ANNOTATION_CHILD_DEPTH: usize = 3;
+
+/// `xml` without the annotations' children named in `names` (and what they hold), as [`tags`]
+/// reads them: only elements [`ANNOTATION_CHILD_DEPTH`] deep, so an element of that name inside
+/// rich text stays. An element left open runs to the end of the text.
+fn strip_elements<'a>(xml: &'a str, names: &[&str]) -> std::borrow::Cow<'a, str> {
+    let mut cuts: Vec<(usize, usize)> = Vec::new();
+    let mut open: Option<(&str, usize, usize)> = None;
+    // How many elements the next tag is inside.
+    let mut depth = 0usize;
+    for tag in tags(xml) {
+        let at = depth;
+        depth = match tag.kind {
+            TagKind::Open => depth.saturating_add(1),
+            TagKind::Close => depth.saturating_sub(1),
+            TagKind::Empty => depth,
+        };
+        match open {
+            None if names.contains(&tag.name) && at == ANNOTATION_CHILD_DEPTH => match tag.kind {
+                TagKind::Open => open = Some((tag.name, tag.start, 1)),
+                TagKind::Empty => cuts.push((tag.start, tag.end)),
+                TagKind::Close => {}
+            },
+            None => {}
+            Some((name, start, level)) if tag.name == name => {
+                let level = match tag.kind {
+                    TagKind::Open => level.saturating_add(1),
+                    TagKind::Close => level.saturating_sub(1),
+                    TagKind::Empty => level,
+                };
+                if level == 0 {
+                    cuts.push((start, tag.end));
+                    open = None;
+                } else {
+                    open = Some((name, start, level));
+                }
+            }
+            Some(_) => {}
+        }
+    }
+    if let Some((_, start, _)) = open {
+        cuts.push((start, xml.len()));
+    }
+    if cuts.is_empty() {
+        return std::borrow::Cow::Borrowed(xml);
+    }
+    let mut out = String::with_capacity(xml.len());
+    let mut at = 0usize;
+    for (start, end) in cuts {
+        out.push_str(xml.get(at..start).unwrap_or_default());
+        at = end;
+    }
+    out.push_str(xml.get(at..).unwrap_or_default());
+    std::borrow::Cow::Owned(out)
 }
 
 /// A PDF date (`D:YYYYMMDDHHmmSSOHH'mm'`, every part after the year optional) as ISO 8601
@@ -324,6 +519,29 @@ mod tests {
         let deep = format!("<xfdf>{}{}</xfdf>", "<a>".repeat(10_000), "</a>".repeat(10_000));
         assert_eq!(read(&deep).err().map(|e| e.code), Some(ErrorCode::XfdfInvalid));
         assert_eq!(read("<xfdf xmlns=\"http://ns.adobe.com/xfdf/\"><annots/></xfdf>").map(|v| v.len()), Ok(0));
+    }
+
+    #[test]
+    fn the_depth_scan_reads_quoted_values_as_pdfcraft_does() {
+        // A `/>` or `>` inside a quoted value doesn't end the tag: these elements are open.
+        let deep = format!("<a>{}{}</a>", "<x v=\"/>\">".repeat(1_100), "</x>".repeat(1_100));
+        assert!(nesting_depth(&deep) > MAX_DEPTH);
+        assert_eq!(nesting_depth("<a><b/><!-- <c> --><![CDATA[<d>]]><e x='>'></e></a>"), 2);
+    }
+
+    #[test]
+    fn the_export_is_read_without_stamp_artwork_and_without_rich_text_only_if_it_must() {
+        let with_art = r#"<?xml version="1.0"?><xfdf xmlns="http://ns.adobe.com/xfdf/"><annots><stamp page="0" rect="0,0,1,1" name="s"><contents>Approved</contents><appearance>PERJQ1Q+PC9ESUNUPg==</appearance></stamp></annots></xfdf>"#;
+        assert!(!strip_elements(with_art, &["appearance"]).contains("appearance"));
+        // Only an annotation's own <appearance>: one inside its rich text is text it shows.
+        let rich = r#"<xfdf><annots><text page="0" rect="0,0,1,1" name="r"><contents-richtext><body><appearance>kept</appearance></body></contents-richtext></text></annots></xfdf>"#;
+        assert_eq!(strip_elements(rich, &["appearance"]), rich);
+        assert_eq!(read_export(with_art).map(|v| v.len()).ok(), Some(1));
+        // Rich text that doesn't parse as part of the whole export: listed by its plain text.
+        let broken = r#"<xfdf><annots><text page="0" rect="0,0,1,1" name="t"><contents>Hi</contents><contents-richtext><body><p>Hi</body></contents-richtext></text></annots></xfdf>"#;
+        assert!(read(broken).is_err());
+        let listed = read_export(broken).expect("reads without the rich text");
+        assert_eq!(listed.first().and_then(|a| a.contents.clone()).as_deref(), Some("Hi"));
     }
 
     #[test]

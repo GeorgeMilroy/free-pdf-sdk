@@ -8,7 +8,7 @@ Based on pdfcraft
 Free PDF SDK is based on pdfcraft by the ArtCraft Team and the PdfCraft contributors
 (https://github.com/storytold/pdfcraft), used as a Cargo dependency pinned to commit
 
-    863af864a70f18bcf780a298f1e9923ee792c2ac (pdfcraft 0.18.1)
+    d47adeff89653e1240dbf02019f0eaf9e8742625 (pdfcraft 0.18.1)
 
 with Free PDF SDK modifications to pdfcraft's interface crate (pdfcraft-ui-egui): opt-in hooks
 for white-label branding and for hiding features. The exact modified commit is in Cargo.lock

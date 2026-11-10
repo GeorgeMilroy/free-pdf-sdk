@@ -14,13 +14,13 @@ repository = "https://github.com/GeorgeMilroy/free-pdf-sdk"
 # SDK needs a hook that pdfcraft does not have yet (see docs/updating-upstream.md).
 [workspace.dependencies]
 # No `artcraft-marks`: the ArtCraft logos (trademarks) are not compiled into the SDK at all.
-pdfcraft-ui-egui = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac", default-features = false }
-pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
-pdfcraft-xfdf = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
-pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
-pdfcraft-crypt = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
-pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
-pdfcraft-annot = { git = "https://github.com/storytold/pdfcraft", rev = "863af864a70f18bcf780a298f1e9923ee792c2ac" }
+pdfcraft-ui-egui = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625", default-features = false }
+pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-xfdf = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-crypt = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-annot = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
 
 fps-core = { path = "crates/core", version = "0.2.6" }
 fps-brand = { path = "crates/brand", version = "0.2.6" }
@@ -63,42 +63,42 @@ lto = "thin"
 codegen-units = 1
 
 # The Free PDF SDK patches: every pdfcraft crate comes from the fork's `free-pdf-sdk/patches`
-# branch (upstream 863af864 + the commits listed in docs/architecture.md), at one commit.
+# branch (upstream d47adeff + the commits listed in docs/architecture.md), at one commit.
 # Until that commit is pushed, build with scripts/dev-env.ps1 -LocalFork <clone>.
 [patch."https://github.com/storytold/pdfcraft"]
-pdfcraft-ui-egui = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-engine = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-xfdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-cos = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-crypt = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-render = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-pdfcraft-annot = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
+pdfcraft-ui-egui = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-engine = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-xfdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-cos = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-crypt = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-render = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-annot = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
 
 # pdfcraft's own `[patch.crates-io]` is not inherited by git dependents: repeat it, taking the
 # vendored crates from the same pdfcraft commit.
 [patch.crates-io]
-hayro-interpret = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-hayro = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-hayro-syntax = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-hayro-cmap = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-hayro-postscript = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-hayro-jbig2 = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-lopdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-vello_common = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
-vello_cpu = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "6bedde5dfdff30754c7cca3917fdb9cc947d145c" }
+hayro-interpret = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro-syntax = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro-cmap = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro-postscript = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro-jbig2 = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+lopdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+vello_common = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+vello_cpu = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
 # pdfcraft takes egui and winit from immutable storytold git revisions; the same here.
-ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui-winit = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_glow = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_extras = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-eframe = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+epaint = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_extras = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+eframe = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
+egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }

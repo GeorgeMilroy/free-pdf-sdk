@@ -446,7 +446,8 @@ impl Viewer {
             if let Some((old, new)) = changed {
                 self.last_comments = Some((doc_id, generation, new));
                 if old != new && old != u64::MAX {
-                    self.bridge.event("annotationsChanged", &json!({ "count": top_level_comments(d) }));
+                    let count = doc::comment_count(&self.app.session, doc_id);
+                    self.bridge.event("annotationsChanged", &json!({ "count": count }));
                 }
             }
         }
@@ -455,12 +456,6 @@ impl Viewer {
             self.bridge.event_with_bytes("saveRequested", &json!({ "name": name, "saveAs": save_as }), &bytes);
         }
     }
-}
-
-/// Top-level comments (replies excluded), as `getAnnotations()` counts them.
-fn top_level_comments(d: &pdfcraft_engine::Document) -> usize {
-    let names: std::collections::HashSet<&str> = d.info.annotations.iter().filter_map(|a| a.name.as_deref()).collect();
-    d.info.annotations.iter().filter(|a| a.in_reply_to.as_deref().is_none_or(|p| !names.contains(p))).count()
 }
 
 /// Changes when a comment is added, removed, moved or edited.

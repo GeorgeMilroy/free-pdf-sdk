@@ -15,7 +15,7 @@ pdfcraft-engine = { workspace = true }
 pdfcraft-render = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-roxmltree = "0.20"
+roxmltree = "0.21.2"
 
 [dev-dependencies]
 serde_json = { workspace = true }

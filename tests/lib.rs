@@ -85,6 +85,36 @@ pub fn protected(pages: usize, user: &str, owner: &str, permissions: i32) -> Res
     pdfcraft_cos::write_full(&doc, &Default::default()).map_err(|e| e.to_string())
 }
 
+/// One page with the annotation dictionaries `annots` (objects 4, 5, …), each listed in `/Annots`.
+pub fn pdf_with_annots(annots: &[&str]) -> Vec<u8> {
+    let refs: Vec<String> = (0..annots.len()).map(|i| format!("{} 0 R", 4 + i)).collect();
+    let page = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [{}] >>", refs.join(" "));
+    let mut objs: Vec<String> = vec!["<< /Type /Catalog /Pages 2 0 R >>".into(), "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(), page];
+    objs.extend(annots.iter().map(|a| (*a).to_owned()));
+    let mut out = b"%PDF-1.7\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offsets.push(out.len());
+        out.extend_from_slice(format!("{} 0 obj\n{o}\nendobj\n", i + 1).as_bytes());
+    }
+    let xref = out.len();
+    out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+    for o in offsets {
+        out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
+    out
+}
+
+/// One page with a note that has no `/NM`, a reply to it (`/IRT`, also unnamed) and a named square.
+pub fn unnamed_thread_pdf() -> Vec<u8> {
+    pdf_with_annots(&[
+        "<< /Type /Annot /Subtype /Text /Rect [20 160 40 180] /Contents (Question) /T (A) >>",
+        "<< /Type /Annot /Subtype /Text /Rect [20 160 40 180] /Contents (Answer) /T (B) /IRT 4 0 R >>",
+        "<< /Type /Annot /Subtype /Square /Rect [50 50 90 90] /NM (sq) /T (A) >>",
+    ])
+}
+
 /// The fixtures directory.
 pub fn fixtures_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures")

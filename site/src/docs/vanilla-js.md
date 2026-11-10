@@ -63,7 +63,7 @@ page. The viewer is an iframe loaded from that folder, and it talks to your page
 `postMessage`; `init` rejects with `BAD_REQUEST` if `baseUrl` is on another origin. The PDF itself
 can come from anywhere your page can `fetch`.
 
-The folder includes a large WebAssembly file (about 10 MB compressed). Serve `.wasm` files as
+The folder includes a large WebAssembly file (about 14 MB compressed with Brotli). Serve `.wasm` files as
 `application/wasm`, compressed if your server can; [Hosting and security](/docs/hosting-and-security/)
 covers headers, caching and Content-Security-Policy.
 

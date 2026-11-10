@@ -42,7 +42,8 @@ The package is `@mecorelabs/free-pdf-sdk`, licensed MIT OR Apache-2.0.
   on or off. A feature that is off is hidden from every menu, toolbar, panel and shortcut, and
   refused if it is reached anyway. Any configuration without an editing feature is read-only.
 - **PDF layers**: the Layers panel lists the document's layers (optional content) and shows or hides each
-  one with a click; printing follows what is shown.
+  one with a click; printing follows what is shown, except layers the document marks as print-only or
+  screen-only.
 - **Comments as data**: export and import comments as standard XFDF (author in `title`), list them with
   their replies, and react to changes through events.
 - **Encrypted PDFs**: open password-protected files, including AES-256, and lift owner

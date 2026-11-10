@@ -292,6 +292,11 @@ const viewer = await FreePdf.init(element, {
 A few options depend on others: `toolsRail` only matters while `toolsPanel` is on, and
 `searchBox` only shows when the `palette` feature is on.
 
+A document can also ask for less: a PDF's viewer preferences `HideToolbar`, `HideMenubar` and
+`HideWindowUI` hide the toolbars, the menu bar or the panels and rail while it is open, on top of
+what your `ui` options show. The viewer says so in a notice, and F8 brings them back. On a
+document that asks for nothing, F8 hides the toolbars, menu bar and panels, and shows them again.
+
 ### Panels
 
 `ui.panels` shows or hides the right-hand panels. A panel you don't list shows when its

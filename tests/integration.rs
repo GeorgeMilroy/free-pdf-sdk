@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fps_core::ErrorCode;
 use fps_core::doc;
 use fps_core::xfdf::{self, AnnotationInfo};
-use fps_tests::{OWNER_PASSWORD, fixture_text, plain_pdf, protected_owner_only};
+use fps_tests::{OWNER_PASSWORD, fixture_text, pdf_with_annots, plain_pdf, protected_owner_only, unnamed_thread_pdf};
 use pdfcraft_engine::{DocId, Session};
 
 fn open(bytes: Vec<u8>) -> (Session, DocId) {
@@ -308,4 +308,36 @@ fn the_demo_document_has_three_pages_and_its_form() {
     assert!(d.allows_annotation() && d.allows_form_filling());
     let layers: Vec<(&str, bool)> = d.info.layers.iter().map(|l| (l.name.as_str(), l.visible)).collect();
     assert_eq!(layers, [("Structure", true), ("Furniture", true), ("Electrical", true), ("Dimensions", true)]);
+}
+
+#[test]
+fn the_comment_count_matches_get_annotations_when_a_replied_note_has_no_name() {
+    let (s, id) = open(unnamed_thread_pdf());
+    let listed = doc::annotations(&s, id).expect("lists");
+    assert_eq!(listed.len(), 2, "the note (its reply under it) and the square: {listed:#?}");
+    assert_eq!(doc::comment_count(&s, id), listed.len(), "annotationsChanged counts as getAnnotations lists");
+    assert_eq!(doc::top_level_count(s.get(id).expect("open")), listed.len(), "and so does the count without the export");
+}
+
+#[test]
+fn the_comment_count_matches_get_annotations_for_a_reply_to_a_kind_the_export_leaves_out() {
+    // A note replying to a Projection annotation (a comment pdfcraft lists but XFDF doesn't write):
+    // the export lists the note on its own.
+    let (s, id) = open(pdf_with_annots(&[
+        "<< /Type /Annot /Subtype /Projection /Rect [20 20 60 60] /NM (pr) >>",
+        "<< /Type /Annot /Subtype /Text /Rect [20 160 40 180] /Contents (About it) /IRT 4 0 R >>",
+    ]));
+    let listed = doc::annotations(&s, id).expect("lists");
+    assert_eq!(doc::comment_count(&s, id), listed.len(), "{listed:#?}");
+}
+
+#[test]
+fn the_documents_own_export_reads_past_the_host_limit() {
+    // A host's XFDF is capped; the document's own export (stamps carry their artwork) is not.
+    let big = format!(
+        r#"<?xml version="1.0"?><xfdf xmlns="http://ns.adobe.com/xfdf/"><annots><text page="0" rect="0,0,1,1" name="a"><contents>{}</contents></text></annots></xfdf>"#,
+        "x".repeat(33 << 20)
+    );
+    assert_eq!(xfdf::read(&big).map(|v| v.len()).map_err(|e| e.code), Err(ErrorCode::TooLarge));
+    assert_eq!(xfdf::read_export(&big).map(|v| v.len()).ok(), Some(1));
 }

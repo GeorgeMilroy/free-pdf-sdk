@@ -7,6 +7,81 @@ postMessage protocol are the public surface.
 
 ## [Unreleased]
 
+pdfcraft updated to its latest upstream changes (still 0.18.1). No change to the JavaScript API or
+the postMessage protocol.
+
+### Fixed
+
+- Opening: a file whose last update has no `/Prev` opens with all its pages (and a repair note),
+  a stream with no `endstream` after it is read by its `/Length` instead of the page drawing
+  blank, a stream ending in `endstrea` no longer swallows the next object, a document that
+  encrypts only its embedded files opens without a password, and a legacy encryption key longer
+  than 128 bits is refused instead of stopping the viewer.
+- Rendering: an isolated CMYK transparency group of any size blends in CMYK, a JBIG2 mask with a
+  large symbol dictionary draws, a JBIG2 scan whose data starts with a file header draws instead
+  of a white page, a fill-and-stroke operator knocks out as one shape, signed signature fields
+  show their real validation state, and a page whose content was cut at the renderer's limits
+  says so.
+- Text: copied text keeps one line per baseline and reading order for turned lines, a justified
+  line keeps one space between words, Find matches words split by soft hyphens, zero-width
+  characters or a Chinese or Japanese line end, whole-word Find works in Chinese, Japanese and
+  Thai, and the current match is centred.
+- Forms: XFA forms with many repeated rows lay out in linear time and tab in their template's
+  order, radio buttons sharing an on state are exclusive, a product of empty fields is 0,
+  scripts that run on their own can no longer start printing, and ResetForm and Hide actions
+  find the fields they name.
+- Comments: a reply is no longer drawn on the page or flattened into it, review statuses show
+  per reviewer, and Replace Text keeps its replacement on the caret.
+- Editing: paragraph edits keep the spacing of the text they drop, a replaced line keeps its own
+  font for the words it can show, paragraphs split at headings and blank lines, and a click away
+  from a picture being cropped applies the crop.
+- Keys pressed while a dialog or a menu is open no longer act on the page behind it (Delete under
+  Keyboard shortcuts deleted the selected comment).
+- Pages shorter than the viewer sit in its middle, End goes to the bottom of the last page, and
+  changing the default page display in Preferences applies to the open document.
+- Encrypted files: RC4 files with a 40- or 48-bit key (V4) open and save, and encryption keys
+  are wiped from memory after use.
+
+### Added
+
+- Find and replace in Edit text mode: a Replace row in the Find box, with Replace all as one
+  undo step (`editContent` feature).
+- Copy and paste comments, also into another document, and select several comments to move,
+  colour or delete them together (`comments` feature; each comment pasted or changed also needs
+  its own kind's feature, so a paste holding a shape needs `shapes`).
+- Comments: a double-click opens a comment's pop-up window, text boxes take a border colour and
+  an oval or circle border of their own, and a shape's fill or a text box's text an opacity of
+  its own (`comments` and `shapes` features).
+- Cloudy rectangles, ovals and text boxes are drawn (`shapes` feature).
+- Edit a PDF: pictures and text selected together are deleted, copied and pasted together
+  (`editContent` feature).
+- Prepare a form shows each field's tab-order number (`formDesign` feature).
+- Web and email addresses written as plain page text open like links, unless
+  `externalLinks` is off.
+- F8 hides the toolbars, menu bar and panels (only those a document asks to hide, when it asks
+  for some), and shows them again.
+
+### Changed
+
+- XFDF keeps comments' formatting both ways: rich text, default style, border width, style and
+  dash pattern, cloudy borders, line leaders and captions, and the intent. `importXfdf` keeps an
+  appearance stream it can read (a custom stamp keeps its artwork), and `exportXfdf` writes each
+  stamp's appearance, so a document with large image stamps exports larger XFDF.
+- `getAnnotations()` lists a reply to a comment that has no `/NM` under that comment (its id is
+  then `pdfcraft-<page>-<index>`) instead of on its own, and `annotationsChanged` counts the same.
+- Printing applies a layer's print state when the document sets one: a layer marked print-only
+  prints while hidden on screen, and a no-plot layer stays off paper while shown.
+- A document that asks to hide the toolbars, the menu bar or the panels (`HideToolbar`,
+  `HideMenubar`, `HideWindowUI`) opens with them hidden, on top of the `ui` options, and says so;
+  F8 brings them back.
+- A PDF portfolio opens as itself, with its file list in the Attachments panel when that panel
+  is on; pdfcraft's desktop app opens the portfolio's initial document (its `/D`) in a tab of its
+  own, which the SDK leaves out.
+- pdfcraft's new split view and print production tools (printer marks, hairlines, colour
+  conversion) belong to its desktop app and stay hidden in the SDK, in every mode.
+
+Based on pdfcraft 0.18.1, upstream commit `d47adeff`.
+
 ## [0.2.6] - 2026-11-05
 
 Package and website wording only; no change to the viewer, the JavaScript API or the protocol.

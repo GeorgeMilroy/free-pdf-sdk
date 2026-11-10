@@ -49,7 +49,40 @@ pub fn export_xfdf(session: &Session, id: DocId) -> Result<String, RpcError> {
 /// The document's comments, threaded (`getAnnotations()`).
 pub fn annotations(session: &Session, id: DocId) -> Result<Vec<AnnotationInfo>, RpcError> {
     let exported = export_xfdf(session, id)?;
-    Ok(xfdf::threads(&xfdf::read(&exported)?))
+    Ok(xfdf::threads(&xfdf::read_export(&exported)?))
+}
+
+/// How many comments [`annotations`] lists (`annotationsChanged`). From the document's comment
+/// list when its threads read the same as in the export ([`top_level_count`]); otherwise from the
+/// export itself, as [`annotations`] lists them. The export is needed for an `/IRT` the list
+/// couldn't follow (a named reply to itself or in a loop, a group member whose primary is on
+/// another page, a reply to something that isn't a comment) and for a reply to a comment of a kind
+/// the export leaves out. A reply to itself or a loop of replies that names nothing looks like an
+/// ordinary comment in the list, and is counted as one.
+pub fn comment_count(session: &Session, id: DocId) -> usize {
+    let Some(doc) = session.get(id) else { return 0 };
+    let list = &doc.info.annotations;
+    let exported = |page: usize, index: usize| list.iter().any(|p| p.page == page && p.index == index && exports(p));
+    let unsettled = list.iter().any(|a| match a.parent {
+        None => a.in_reply_to.is_some() || a.grouped,
+        Some((page, index)) => !exported(page, index),
+    });
+    if !unsettled {
+        return top_level_count(doc);
+    }
+    annotations(session, id).map_or_else(|_| top_level_count(doc), |list| list.len())
+}
+
+/// Whether pdfcraft's XFDF export writes `a` (its subtype, exactly).
+fn exports(a: &pdfcraft_render::Annotation) -> bool {
+    xfdf::ANNOTATION_SUBTYPES.contains(&a.subtype.as_str())
+}
+
+/// The comments of a kind the export writes that reply to no comment of the document (`/IRT` by
+/// reference, names or not): what [`annotations`] lists when the threads are settled (see
+/// [`comment_count`]).
+pub fn top_level_count(doc: &Document) -> usize {
+    doc.info.annotations.iter().filter(|a| a.parent.is_none() && exports(a)).count()
 }
 
 /// Refuses a comment change the document's security doesn't allow.
@@ -120,6 +153,8 @@ pub struct ImportPlan {
 /// Annotations on pages the document doesn't have are not counted: pdfcraft skips them.
 pub fn plan_import(doc: &Document, xfdf_text: &str) -> Result<ImportPlan, RpcError> {
     check_can_annotate(doc)?;
+    // The host's limits before anything parses it.
+    xfdf::check_host_xfdf(xfdf_text)?;
     if xfdf::has_field_values(xfdf_text)? {
         return Err(RpcError::new(ErrorCode::XfdfInvalid, "the XFDF holds form field values; importXfdf imports comments only"));
     }

@@ -17,7 +17,8 @@ open-source PDF engine by ArtCraft.
 - **8 modes**, from read-only to full authoring, and **31 feature switches**. What's off is gone
   from every menu, toolbar, right-click menu and shortcut, not greyed out.
 - **PDF layers**: show or hide structure, furniture, electrical, dimensions... in one click.
-  Printing follows what is shown; the file is untouched.
+  Printing follows what is shown (except layers the drawing marks as print-only or screen-only); the
+  file is untouched.
 - **Comments & review**: notes, callouts, highlights, shapes, ink and stamps, with replies and
   review status. Standard XFDF in and out.
 - **Measurement**, **Forms, Fill & Sign**, **page organization**, **redaction**, **signature
