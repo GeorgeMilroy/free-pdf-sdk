@@ -2484,11 +2484,11 @@ dependencies = [
 
 [[package]]
 name = "fps-brand"
-version = "0.2.7"
+version = "0.2.8"
 
 [[package]]
 name = "fps-core"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "pdfcraft-engine",
  "pdfcraft-render",
@@ -2499,7 +2499,7 @@ dependencies = [
 
 [[package]]
 name = "fps-tests"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "fps-core",
  "pdfcraft-cos",
@@ -2509,7 +2509,7 @@ dependencies = [
 
 [[package]]
 name = "fps-viewer"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "eframe",
  "egui",
