@@ -58,7 +58,7 @@ The usual causes:
 - A CSP blocked the viewer's script or WebAssembly. (Missing WebGL usually gives `INTERNAL`
   instead: the viewer loads but can't start.)
 - A very slow connection on the first visit, while the browser downloads the `.wasm` (about
-  14 MB with Brotli, 22 MB with gzip). Serve it compressed and cached.
+  15 MB with Brotli, 23 MB with gzip). Serve it compressed and cached.
 
 ## A method call fails with `TIMEOUT`
 
@@ -95,7 +95,7 @@ that. A request that timed out is dropped by the viewer, so it never takes effec
 The viewer runs in mobile browsers that support WebAssembly and WebGL, in the same iframe as on
 the desktop. Keep in mind:
 
-- The first visit downloads about 14 MB (compressed with Brotli); cache headers make later visits load from
+- The first visit downloads about 15 MB (compressed with Brotli); cache headers make later visits load from
   the browser cache.
 - Memory is tighter than on desktops, so very large PDFs may fail to open.
 - Give the container a height that fits the screen, such as `height: 100dvh`, and consider

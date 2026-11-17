@@ -63,18 +63,58 @@ test("init, load, events and version", async ({ page }) => {
 // without the catalogs would quietly be English only: every one must be offered.
 const LANGUAGES = [
   "en", "ja", "zh-hans", "zh-hant", "cs", "pt-br", "de", "es", "fr", "ru", "kk", "bg", "te", "hu", "uk", "it", "ar", "ckb",
-  "fa", "pl", "sl", "el", "tr", "lt", "id", "vi", "fi", "sq", "th", "ca", "ro", "lo", "hi", "ko", "nb",
+  "fa", "pl", "sl", "el", "tr", "lt", "id", "vi", "fi", "sq", "th", "ca", "ro", "lo", "hi", "ko", "nb", "bs",
 ];
 
 test("every interface language is available, with the documented fallback", async ({ page }) => {
   await open(page);
-  expect(LANGUAGES).toHaveLength(35);
+  expect(LANGUAGES).toHaveLength(36);
   for (const code of LANGUAGES) {
     expect((await call(page, "setLocale", code)).value, code).toBe(code);
   }
   expect((await call(page, "setLocale", "zh-Hans")).value, "lower-cased").toBe("zh-hans");
   expect((await call(page, "setLocale", "de-AT")).value, "the primary language").toBe("de");
   expect((await call(page, "setLocale", "xx")).value, "English otherwise").toBe("en");
+});
+
+test("save() runs the document's Will Save JavaScript as the viewer's own Save does, only with javascript on", async ({ page }) => {
+  await open(page);
+  const found = await page.evaluate(async () => {
+    const v = (window as unknown as { fps: { viewer: Record<string, (...a: unknown[]) => Promise<unknown>> } }).fps.viewer;
+    // A text field and a catalog Will Save action (/AA /WS) that fills it. The value is put
+    // together by the script, so it is nowhere in the file until the script has run.
+    const script = "this.getField('stamp').value = 'written-by-' + 'will-save';";
+    const objs = [
+      `<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> /AA << /WS << /S /JavaScript /JS (${script}) >> >> >>`,
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] >>",
+      "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+      "<< /Type /Annot /Subtype /Widget /FT /Tx /T (stamp) /V () /Rect [20 250 180 270] /P 3 0 R /F 4 >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ];
+    const nl = String.fromCharCode(10);
+    let pdf = "%PDF-1.7" + nl;
+    const offsets: number[] = [];
+    objs.forEach((o, i) => {
+      offsets.push(pdf.length);
+      pdf += `${i + 1} 0 obj${nl}${o}${nl}endobj${nl}`;
+    });
+    const xref = pdf.length;
+    pdf += `xref${nl}0 ${objs.length + 1}${nl}0000000000 65535 f ${nl}`;
+    pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n ${nl}`).join("");
+    pdf += `trailer${nl}<< /Size ${objs.length + 1} /Root 1 0 R >>${nl}startxref${nl}${xref}${nl}%%EOF${nl}`;
+    const input = new TextEncoder().encode(pdf);
+    // Saving appends an update to the file as loaded: look only at what was appended.
+    const written = async () => {
+      const saved = (await v.save!()) as Uint8Array;
+      return new TextDecoder("latin1").decode(saved.subarray(input.length)).includes("(written-by-will-save)");
+    };
+    await v.load!({ data: input, name: "will-save.pdf" });
+    const off = await written();
+    await v.setFeatures!({ javascript: true });
+    const on = await written();
+    return { off, on };
+  });
+  expect(found).toEqual({ off: false, on: true });
 });
 
 test("owner-protected AES-256: locked, unlock, import, export, list, delete, save", async ({ page }) => {

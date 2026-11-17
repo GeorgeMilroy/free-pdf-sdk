@@ -218,11 +218,30 @@ impl Viewer {
             Request::IsDirty => ok(json!(self.app.first_dirty().is_some())),
             Request::Save => {
                 let doc_id = self.doc_id()?;
+                self.will_save(doc_id);
                 let bytes = doc::save_bytes(&self.app.session, doc_id)?;
                 self.app.session.mark_saved(doc_id, std::sync::Arc::clone(&bytes), None).map_err(|e| fps_core::error::from_edit_error(&e))?;
                 Ok(Some(Payload::Bytes(bytes.as_ref().clone())))
             }
             Request::Version => ok(json!({ "sdk": fps_core::SDK_VERSION, "pdfcraftRev": fps_core::PDFCRAFT_REV })),
+        }
+    }
+
+    /// The document's Will Save JavaScript, as the viewer's own Save runs it before writing
+    /// (`PdfCraftApp::run_document_actions`): what it changes is part of what `save` returns. Does
+    /// nothing while the configuration leaves JavaScript off (the engine's is off then).
+    fn will_save(&mut self, id: DocId) {
+        let before = self.app.session.get(id).map(|d| d.edit_generation());
+        let out = self.app.session.run_document_actions(id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
+        if self.app.session.get(id).map(|d| d.edit_generation()) != before
+            && let Some(info) = self.app.session.get(id).map(|d| d.info.clone())
+        {
+            for view in self.app.views.iter_mut().filter(|v| v.id == id) {
+                view.document_changed(&info);
+            }
+        }
+        if !out.is_empty() {
+            self.app.handle_js(id, out);
         }
     }
 

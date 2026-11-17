@@ -57,7 +57,7 @@
   <div class="container stats-grid">
     <div class="stat reveal"><b><span data-count="{{MODES}}">{{MODES}}</span></b><span>modes, from read-only to full authoring</span></div>
     <div class="stat reveal" style="--i: 1"><b><span data-count="{{FEATURES}}">{{FEATURES}}</span></b><span>feature switches, each hidden everywhere when off</span></div>
-    <div class="stat reveal" style="--i: 2"><b><span data-count="35">35</span></b><span>interface languages</span></div>
+    <div class="stat reveal" style="--i: 2"><b><span data-count="36">36</span></b><span>interface languages</span></div>
     <div class="stat reveal" style="--i: 3"><b><span data-count="0">0</span></b><span>servers. Documents stay on the device</span></div>
   </div>
 </section>
@@ -246,7 +246,7 @@
       </article>
       <article class="bento-card reveal" style="--i: 4">
         <div class="art art-lang" aria-hidden="true"><span>Layers</span><span>Calques</span><span>Ebenen</span><span>Capas</span><span>Слои</span><span>图层</span></div>
-        <h3>35 languages</h3>
+        <h3>36 languages</h3>
         <p>The whole interface, translated. Pick a locale or follow the browser.</p>
       </article>
     </div>
@@ -447,7 +447,7 @@ const xfdf = await viewer.exportXfdf();
       <details><summary><h3>Does it need a server? Where do my documents go?</h3></summary><p>There is no server component. The viewer opens the PDF with WebAssembly in the browser, and saved PDFs and XFDF comments go to your own code. The SDK sends no documents, comments, passwords or telemetry to any server.</p></details>
       <details><summary><h3>Which frameworks does it support?</h3></summary><p><a href="/docs/react/">React and Next.js</a>, <a href="/docs/vue/">Vue and Nuxt</a>, <a href="/docs/angular/">Angular</a>, <a href="/docs/svelte/">Svelte and SvelteKit</a>, a <a href="/docs/web-component/">Web Component</a> for any page, and <a href="/docs/vanilla-js/">plain JavaScript</a>.</p></details>
       <details><summary><h3>Can I load it from a CDN?</h3></summary><p>No. You serve the viewer files from your own origin, copied there with <code>npx @mecorelabs/free-pdf-sdk copy-viewer</code>. See <a href="/docs/hosting-and-security/">Hosting and security</a>.</p></details>
-      <details><summary><h3>Does it work on phones and tablets?</h3></summary><p>Yes, in mobile browsers that support WebAssembly and WebGL. The first visit downloads about 14 MB (compressed with Brotli), which is then cached. More answers are in the <a href="/docs/faq/">FAQ</a>.</p></details>
+      <details><summary><h3>Does it work on phones and tablets?</h3></summary><p>Yes, in mobile browsers that support WebAssembly and WebGL. The first visit downloads about 15 MB (compressed with Brotli), which is then cached. More answers are in the <a href="/docs/faq/">FAQ</a>.</p></details>
     </div>
   </div>
 </section>

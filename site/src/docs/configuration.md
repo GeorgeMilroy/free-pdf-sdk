@@ -156,7 +156,8 @@ const viewer = await FreePdf.init(element, {
 });
 ```
 
-For sticky notes and replies without highlighting, add `features: { markup: false }`.
+For sticky notes and replies without highlighting, add `features: { markup: false }`. Selected
+text then offers no Add comment either: that comment is a highlight carrying the note.
 
 ### Read-only, with print and download disabled
 

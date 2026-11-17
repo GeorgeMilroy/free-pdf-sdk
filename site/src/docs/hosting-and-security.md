@@ -28,7 +28,7 @@ free-pdf-sdk/
   third-party/
 ```
 
-The `.wasm` file is the large one: about 14 MB with Brotli, 22 MB with gzip. Serve it
+The `.wasm` file is the large one: about 15 MB with Brotli, 23 MB with gzip. Serve it
 compressed (brotli or gzip) and cache it; see below.
 
 ## Serve the folder from the page's origin
@@ -286,7 +286,8 @@ or `gzip`, and the long-lived `cache-control`.
 - **Passwords stay on the channel.** A password you pass to `init`, `load` or `unlock` travels
   only over the same-origin message channel to the viewer.
 - **Links in documents.** By default a link to a web page in a PDF, or a web or email address
-  written in its text, may open after the user confirms a prompt. Set
+  written in its text, may open after the user confirms a prompt. It opens in a new tab with
+  `noopener` and `noreferrer`: the page gets no handle on your page and no referrer. Set
   `ui: { externalLinks: false }` to turn that off.
 - **Local settings.** The viewer keeps its own preferences in the browser's storage for your
   origin.

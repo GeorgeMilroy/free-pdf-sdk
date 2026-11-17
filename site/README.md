@@ -71,4 +71,5 @@ once for the property:
 Tables of modes, features and options in the docs come from `docs/reference/config.json`, which
 `cargo test -p fps-core` keeps in step with the code. So do the home page's mode and feature
 counts (`{{MODES}}`, `{{FEATURES}}` in `home.html`); the build stops if `README.md` or
-`js/README.md` quotes different ones. The language count is written by hand.
+`js/README.md` quotes different ones. The language count is written by hand, and so is the
+live demo's language list (`src/pages/demo.html`): change both when pdfcraft adds a language.

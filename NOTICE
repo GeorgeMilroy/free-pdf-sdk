@@ -8,7 +8,7 @@ Based on pdfcraft
 Free PDF SDK is based on pdfcraft by the ArtCraft Team and the PdfCraft contributors
 (https://github.com/storytold/pdfcraft), used as a Cargo dependency pinned to commit
 
-    d47adeff89653e1240dbf02019f0eaf9e8742625 (pdfcraft 0.18.1)
+    271e479c53723b1b294c866d5cb2f27604601b29 (pdfcraft 0.21.1)
 
 with Free PDF SDK modifications to pdfcraft's interface crate (pdfcraft-ui-egui): opt-in hooks
 for white-label branding and for hiding features. The exact modified commit is in Cargo.lock
@@ -50,5 +50,9 @@ third-party/ (see its README.md).
     Copyright 1990-2023 Adobe. All rights reserved. Redistributed under the BSD-3-Clause licence
     (third-party/adobe-cmaps/LICENSE.txt). Neither the name of Adobe nor the names of its
     contributors are used to endorse or promote this product.
+
+  JPEG encoding (jpeg-encoder, whose forward DCT comes from libjpeg):
+    This software is based in part on the work of the Independent JPEG Group. The IJG terms are
+    in third-party/ijg/.
 
 The brand/ placeholder wordmarks contain outlines of the Inter typeface (SIL OFL 1.1).

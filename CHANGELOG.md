@@ -7,6 +7,81 @@ postMessage protocol are the public surface.
 
 ## [Unreleased]
 
+pdfcraft updated from 0.18.1 to 0.21.1. No change to the JavaScript API or the postMessage
+protocol.
+
+### Fixed
+
+- Rendering: a JPEG 2000 picture on a turned page draws instead of breaking the page, a JPEG
+  2000 image that claims more than 268 million pixels is refused, and an RGB colour inside an
+  isolated CMYK transparency group blends as CMYK ink.
+- Opening damaged files: a stray sign in a dictionary or array, oversized object streams and
+  very long cross-reference chains are read with limits instead of failing, and an edit no
+  longer leaves other parts of the document reading stale objects.
+- Forms: a read-only radio button can't be picked, deleting a field also removes the parent
+  fields it leaves empty, password fields are always cleared before saving, and filling a form
+  with many fields is faster.
+- Redaction: a stroked line is removed by the area its stroke paints, content in layers is
+  judged as viewers show it, marks written in less common ways are applied too, and a page whose
+  content can't be fully read is refused instead of being redacted in part.
+- Comments: a note added to highlighted text stays anchored to it, and Insert text comments have
+  an icon of their own.
+- Measurement: compound units (feet and inches) and fractions in a document's measurement
+  formats are read correctly.
+- Export: JPEG pictures stored behind extra compression export, and RTF keeps empty pages.
+- Refocusing the Find field selects the current query, so typing replaces it.
+- Forms: a button that shows or hides fields (a PDF Hide action, no script) works with the
+  `formFill` feature; it said "Not allowed" unless `javascript` was on.
+- Undo works after Prepare a form detects fields and after locking Fill & Sign marks into the
+  page; with any mode's feature set it said "Not allowed".
+- Dragging several selected comments when one of them is a kind the configuration leaves out
+  moves the others instead of refusing the whole move.
+- White-label builds: the About dialog's link (`about_url`) opens in a new tab instead of
+  replacing the viewer in its frame.
+
+### Added
+
+- Select text across pages: drag from one page into the next, then copy it or highlight,
+  underline, strike out or mark it for redaction in one undo step (`copy`, `markup` and
+  `redaction` features).
+- A drag across a table's columns selects whole rows.
+- Ctrl+M opens the Comments panel (not on macOS, where ⌘M minimizes the window), and the arrow
+  keys move all the selected comments together; a comment of a kind the configuration leaves
+  out stays where it is (`comments` feature).
+- Bosnian (`bs`): the interface is now in 36 languages.
+- Document JavaScript (`javascript` feature, still off unless you turn it on): a page's open and
+  close actions and timers (such as LaTeX animations), JavaScript links, the document's Open,
+  Will Save and Will Print actions, and fields' mouse and focus scripts run. `save()` runs the
+  Will Save actions first, as the viewer's own Save does. Undo can't yet take back a change a
+  document's script made (it says "Not allowed"), as was already so for buttons' scripts.
+- Optimized copies store large black-and-white images and masks as one-bit images (`download`
+  feature).
+- Auto-tag tags headings by their size and weight instead of tagging every text block as a
+  paragraph (`accessibility` feature).
+
+### Changed
+
+- A link to a web page opens in a new tab with `noopener` and `noreferrer`, so the opened page
+  gets no handle on yours.
+- Add comment on selected text now highlights the text and puts the comment on that highlight
+  (`type: "highlight"` in `getAnnotations()` and XFDF, no longer a separate note). It follows the
+  `markup` feature and `tool:highlight`: `markup: false` or `disabledElements: ["tool:highlight"]`
+  leave it out, `tool:note` no longer does.
+- Taking pages out of a protected file needs its permission to change pages and to copy:
+  Extract pages and Split document are refused for a file that withholds either, unless its
+  permissions password is given. Its pages as the source of Insert pages, Replace pages or a
+  page paste are refused too, unless the file allows changing pages and the destination is
+  under the very same protection. A read-only configuration (no editing feature on, as in
+  `view` mode) still leaves Extract and Split out, as before.
+- pdfcraft's new desktop features (opening Word, Excel and PowerPoint files through LibreOffice,
+  Reveal in File Explorer, print colour management) are not part of the web viewer.
+- The viewer now includes `jpeg-encoder`, whose JPEG code comes from libjpeg: "this software is
+  based in part on the work of the Independent JPEG Group". `NOTICE` and `third-party/` (copied
+  next to the viewer by `copy-viewer`) say so and hold the IJG terms; keep them when you deploy.
+- The viewer's `.wasm` is 14.9 MB with Brotli (was 14.3 MB) and 22.9 MB with gzip (was 22.2 MB).
+
+Based on pdfcraft 0.21.1, upstream commit `271e479c`.
+
 ## [0.2.7] - 2026-11-11
 
 pdfcraft updated to its latest upstream changes (still 0.18.1). No change to the JavaScript API or

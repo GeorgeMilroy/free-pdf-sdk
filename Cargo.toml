@@ -14,13 +14,12 @@ repository = "https://github.com/GeorgeMilroy/free-pdf-sdk"
 # SDK needs a hook that pdfcraft does not have yet (see docs/updating-upstream.md).
 [workspace.dependencies]
 # No `artcraft-marks`: the ArtCraft logos (trademarks) are not compiled into the SDK at all.
-pdfcraft-ui-egui = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625", default-features = false }
-pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
-pdfcraft-xfdf = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
-pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
-pdfcraft-crypt = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
-pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
-pdfcraft-annot = { git = "https://github.com/storytold/pdfcraft", rev = "d47adeff89653e1240dbf02019f0eaf9e8742625" }
+pdfcraft-ui-egui = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29", default-features = false }
+pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29" }
+pdfcraft-xfdf = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29" }
+pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29" }
+pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29" }
+pdfcraft-annot = { git = "https://github.com/storytold/pdfcraft", rev = "271e479c53723b1b294c866d5cb2f27604601b29" }
 
 fps-core = { path = "crates/core", version = "0.2.7" }
 fps-brand = { path = "crates/brand", version = "0.2.7" }
@@ -63,29 +62,28 @@ lto = "thin"
 codegen-units = 1
 
 # The Free PDF SDK patches: every pdfcraft crate comes from the fork's `free-pdf-sdk/patches`
-# branch (upstream d47adeff + the commits listed in docs/architecture.md), at one commit.
+# branch (upstream 271e479c + the commits listed in docs/architecture.md), at one commit.
 # Until that commit is pushed, build with scripts/dev-env.ps1 -LocalFork <clone>.
 [patch."https://github.com/storytold/pdfcraft"]
-pdfcraft-ui-egui = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-engine = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-xfdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-cos = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-crypt = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-render = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-pdfcraft-annot = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+pdfcraft-ui-egui = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+pdfcraft-engine = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+pdfcraft-xfdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+pdfcraft-cos = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+pdfcraft-render = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+pdfcraft-annot = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
 
 # pdfcraft's own `[patch.crates-io]` is not inherited by git dependents: repeat it, taking the
 # vendored crates from the same pdfcraft commit.
 [patch.crates-io]
-hayro-interpret = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-hayro = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-hayro-syntax = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-hayro-cmap = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-hayro-postscript = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-hayro-jbig2 = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-lopdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-vello_common = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
-vello_cpu = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "03206e9714017840f694b30e513b3afa2af02a0e" }
+hayro-interpret = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+hayro = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+hayro-syntax = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+hayro-cmap = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+hayro-postscript = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+hayro-jbig2 = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+lopdf = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+vello_common = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
+vello_cpu = { git = "https://github.com/GeorgeMilroy/pdfcraft", rev = "546905def1b787ca4f40f60739829e0dce51b00b" }
 # pdfcraft takes egui and winit from immutable storytold git revisions; the same here.
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "725a39fca940f77149ffbb9c58eef405a16997bc" }
