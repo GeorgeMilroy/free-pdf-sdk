@@ -7,6 +7,8 @@ postMessage protocol are the public surface.
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-04
+
 pdfcraft updated from 0.21.1 to 0.23.2. No change to the JavaScript API or the postMessage
 protocol.
 
