@@ -31,7 +31,10 @@ below. Every other rule of that skill still applies.
 
 ## Stop points (stop, report, do not push anything further)
 
-- Nothing new upstream (`OLD..upstream/main` empty): report "already up to date" and stop.
+- Nothing new upstream (`OLD..NEW` empty): report "already up to date" and stop.
+- The update would take away a user-visible fix or feature the SDK ships now (what
+  `/update-pdfcraft` step 1 finds it leaves behind, as when going from a release tag back to
+  `main`): name them and stop, so the user can choose the base.
 - A rebase conflict you cannot resolve with upstream's code plus the patch's hook, a patch that
   would have to be weakened, or a test that fails after a genuine attempt to fix the cause.
 - `/update-pdfcraft` step 3 says "ask the user" (a genuinely new feature, an API/protocol
@@ -46,7 +49,7 @@ below. Every other rule of that skill still applies.
 - CI red on the pushed commit.
 
 When stopping before step 6, leave local work in place (commits included) and say exactly what is
-done and what isn't. Nothing is pushed before step 6.
+done and what isn't, naming `BASE` and `NEW`. Nothing is pushed before step 6.
 
 ## 1. Preconditions
 
@@ -54,19 +57,25 @@ done and what isn't. Nothing is pushed before step 6.
 - `npm whoami` succeeds (check now so a long run doesn't end at a 401; if it fails, still do
   steps 2-7 and stop before 8).
 - `firebase` CLI available (`npx firebase --version` or `firebase --version`).
+- `BASE` is the release tag or commit the user named (`/release-pdfcraft-update v0.23.2`), else
+  `upstream/main`, and `NEW` is its commit, taken once (`/update-pdfcraft` step 1). `OLD` is the
+  storytold/pdfcraft rev in `git show origin/main:Cargo.toml`, the pins as released: the update
+  script moves the working tree's pins to `NEW`, but these stay put until step 6 pushes `main`,
+  so a resumed run finds the same `OLD`.
 - Let `PREV` = `js/package.json` version, `NEXT` = PREV with the patch number + 1; tag
   `vNEXT` must not exist locally or on origin, and `npm view @mecorelabs/free-pdf-sdk versions`
   must not list `NEXT`.
 
 ## 2. Update (from /update-pdfcraft, steps 1-4)
 
-Run them exactly: the look-first summary (write it to the user as a progress note, don't wait
-for an answer), `./scripts/update-upstream.ps1`, conflict resolution, placing new upstream
-commands, then step 4's verification (`npm run build:sdk:local-fork`, `npm run test:e2e`,
-screenshots compared, site images regenerated if the UI changed, wasm size compared,
-`third-party/` and licences). Add the CHANGELOG `## [Unreleased]` entry in the style of the
-0.2.2 section (summary line, Fixed / Added / Changed, "Based on" naming the upstream commit and
-version). Write it for SDK users: what changed for them, not the patch mechanics.
+Run them exactly: the look-first summary (write it to the user as a progress note, don't wait for
+an answer), `./scripts/update-upstream.ps1` with `-Upstream` as `/update-pdfcraft` step 2 says,
+conflict resolution, placing new upstream commands, then step 4's verification
+(`npm run build:sdk:local-fork`, `npm run test:e2e`, screenshots compared, site images
+regenerated if the UI changed, wasm size compared, `third-party/` and licences). Add the
+CHANGELOG `## [Unreleased]` entry in the style of the 0.2.2 section (summary line,
+Fixed / Added / Changed, "Based on" naming the upstream commit and version). Write it for SDK
+users: what changed for them, not the patch mechanics.
 
 ### 2b. Landing site
 
@@ -95,8 +104,10 @@ update. With the SDK built (`dist/free-pdf-sdk-<version>/`):
 ## 3. Independent review (Workflow)
 
 Before committing, run a Workflow (this skill authorises it). The reviewers get the diff and the
-facts, not your conclusions. Give each the upstream range, the fork's
-`git range-diff OLD_UPSTREAM..OLD_PATCH upstream/main..NEW_PATCH` in
+facts, not your conclusions. Give each the upstream range (`OLD..NEW`, and what it leaves
+behind), the fork's `git range-diff OLD..OLD_PATCH NEW..NEW_PATCH` (`OLD_PATCH` = the
+GeorgeMilroy/pdfcraft rev in `git show origin/main:Cargo.toml`, the patches as released, and
+`NEW_PATCH` = `free-pdf-sdk/patches`, the patches after the update) in
 `D:\Developments\storytold\pdfcraft`, and `git diff` here. Dimensions, one agent each:
 
 1. **Patch stack** - every `free-pdf-sdk:` patch is still present (or its drop is justified
@@ -175,14 +186,16 @@ Watch the CI run for the pushed `main` commit with the Monitor tool (public API,
 
 ## 9. Report
 
-Upstream range; fixes and features that came in; conflicts and resolutions; patches
-dropped/changed; feature placement; review findings and their fixes; wasm size change; the two
-commit shas; tag; CI run link and result; npm version; what changed on the landing site and the
-live site check. Anything skipped, and why.
+Upstream range (`OLD..NEW`, naming `BASE`) and anything it leaves behind; fixes and features that
+came in; conflicts and resolutions; patches dropped/changed; feature placement; review findings
+and their fixes; wasm size change; the two commit shas; tag; CI run link and result; npm version;
+what changed on the landing site and the live site check. Anything skipped, and why.
 
 ## Resuming
 
-Run again after a stop: detect where it got to instead of starting over - an
+Run again after a stop with the same base as the argument: the tag or commit the first run took
+(for `upstream/main`, the `NEW` the stop named; once the script has moved the pins, that is also
+the storytold/pdfcraft rev in `Cargo.toml`). Detect where it got to instead of starting over - an
 `Update pdfcraft` commit already on `main` skips 2-4, a `Prepare NEXT` commit skips 5, tag
 `vNEXT` on origin skips 6, a green CI run for `origin/main` skips 7, NEXT already on npm skips
 8.1-8.2, the live site serving NEXT skips 8.3. Re-check the preconditions that still apply.

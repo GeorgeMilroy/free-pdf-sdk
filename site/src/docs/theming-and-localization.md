@@ -8,8 +8,8 @@ order: 52
 # Theming and localization
 
 The viewer draws its own interface, so your page's CSS doesn't reach it. You set its theme,
-language and comment author through options and methods, and you can rebrand it completely by
-building the SDK with your own logos and colours.
+language and comment author through options and methods, and you can rebrand it by building
+the SDK with your own name, logos and colours.
 
 ## Choose a theme
 
@@ -46,7 +46,8 @@ calls `setTheme` for you:
 ```
 
 Users can also change the theme in the viewer's preferences. To keep it under your control, turn
-off the `preferences` feature, which removes the preferences dialog and theme switching:
+off the `preferences` feature, which removes the preferences dialog and theme switching and
+keeps the panels where they are, as `ui.lockLayout` does:
 
 ```ts
 await FreePdf.init(el, { baseUrl: "/free-pdf-sdk/", theme: "light", features: { preferences: false } });
@@ -146,7 +147,9 @@ mounts. In the Web Component, use the `loader` attribute with a URL, or `loader=
 The viewer shows a product name, logos and an accent colour (in the About dialog and the
 interface). They come from the `brand/` folder of the SDK's source repository and
 are compiled into the WebAssembly module, so changing them means building the SDK yourself.
-Nothing about branding can be changed at runtime.
+Nothing about branding can be changed at runtime. pdfcraft's name stays in a few places a brand
+doesn't reach, such as the program named in exported Word and RTF files and some messages that
+are not translated; `NOTICE` gives more examples.
 
 | File in `brand/` | What it sets |
 |---|---|
@@ -174,8 +177,13 @@ storage_key = "acme-proofing"
   against white and dark grey text backgrounds.
 - **`about_text`, `about_url`**: shown in the About dialog. The URL must start with `https://`,
   or it is ignored.
-- **`storage_key`**: the key under which the viewer saves its preferences in the browser. Use
-  your own so your viewer's settings don't mix with another Free PDF SDK app on the same origin.
+- **`storage_key`**: the name under which the viewer saves its preferences in the browser's
+  local storage (as `<storage_key>/config.toml`, with the previous copy in
+  `<storage_key>/config.toml.bak`). If something other than the viewer leaves the preferences
+  unreadable, the viewer moves them aside unchanged to `<storage_key>/config.aside-<n>.toml`
+  (`<n>` counting up from 1) and never deletes that copy. Use your own, one name without `/`, so
+  your viewer's settings don't mix with another Free PDF SDK app on the same origin. The build
+  stops on a key with `/`.
 
 Replace the SVGs with your own, keeping the file names. They must be self-contained: no external
 images, fonts or scripts. Convert text to outlines so the logo renders the same everywhere.

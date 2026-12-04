@@ -7,6 +7,203 @@ postMessage protocol are the public surface.
 
 ## [Unreleased]
 
+pdfcraft updated from 0.21.1 to 0.23.2. No change to the JavaScript API or the postMessage
+protocol.
+
+### Fixed
+
+- The viewer now reads the browser's clock and time zone. Comments made or changed in the
+  viewer are dated (in the Comments panel, and `date` in `getAnnotations()` and `exportXfdf()`;
+  a new comment had none), the Fill & Sign date is today instead of 1 January 1970, dynamic and
+  custom stamps show the current date and time, and saving records the document's modification
+  date.
+- Rendering: more embedded TrueType fonts draw the right letters (accented ones among them)
+  instead of blanks or wrong glyphs, and Czech č, ě, ň, ř and other accented letters in an
+  Arial or Times New Roman font the PDF doesn't embed are built from the letter and its accent.
+- Rendering: a gradient used as a fill pattern covers the whole area, in place, at every zoom,
+  XFA lines with no width or no height are drawn vertical or horizontal instead of diagonal,
+  and a 16-bit image whose data ends a byte short draws instead of stopping the viewer.
+- Opening and saving: a file protected by a password with accented or other non-ASCII letters,
+  as some tools encode it, opens for editing instead of read-only; saving a damaged file that
+  was repaired on opening no longer loses page content it displayed (files that hold two
+  versions of an object); and a layer hidden in the Layers panel stays hidden after a save that
+  rewrites the whole file (after deleting pages, applying redactions or changing security,
+  `save()` included), and through undo and redo after it.
+- Text: in copied and found text, a letter a page draws twice at the same spot comes out once,
+  even when the second copy comes much later (as at a column's edge), spaces painted over a
+  number no longer split it, words beside a large letter or digit keep their spaces, and
+  Chinese or Japanese labels spread out by letter spacing have no spaces between their
+  characters, while Korean keeps its word gaps.
+- Forms: text a field's font can't draw (Greek, Cyrillic or accented Latin in a Helvetica
+  field) is drawn with the bundled Inter font instead of "?", and month names in a date stay in
+  the chosen date language instead of falling back to English.
+- Form data: an import the form refuses entirely (a choice its list doesn't offer) fails with a
+  message and leaves the document and undo history alone instead of reporting success, a partly
+  refused import still applies the rest, and tab-delimited export puts an apostrophe before
+  formula-like values, as CSV already did (import takes it off again).
+- Prepare a form: detected check boxes are named after the nearest label on either side, so in
+  "Mr [ ] Mrs [ ]" both boxes are named right, and detection no longer stalls on a page with
+  thousands of drawn boxes; it looks at the first 2,000 (`formDesign` feature).
+- Prepare a form: without the `javascript` feature (as in the `edit` and `full` modes),
+  Field Properties' Actions tab no longer offers Run a JavaScript or edits a field's scripts;
+  the scripts a field has still show and can be deleted (`formDesign` feature).
+- Flattening form fields also takes them out of the calculation order, and a form left with no
+  signature field no longer claims to hold signatures (`flatten` feature).
+- XFA forms lay out more as Acrobat does: a section that asks for a named page layout gets it,
+  also when it overflows; a repeating section keeps its minimum number of rows whatever the
+  data holds; a negative first-line indent hangs; date fields show their display pattern and
+  take dates typed in their edit pattern; and a form saved with its pages drawn but marked as
+  needing dynamic rendering is laid out so its fields can be filled (unless it is signed).
+- XFA form scripts (`javascript` feature): check boxes and radio buttons run their click
+  scripts when a click changes them, ready events run in Acrobat's order and again after a new
+  layout, and a form its scripts lay out again shows its rebuilt pages and fields.
+- With the `javascript` feature on, Undo takes back what a form's scripts changed (a button's
+  or a link's script, page and document actions, and the Will Save script `save()` runs)
+  instead of saying "Not allowed".
+- Edit text (`editContent` feature): changed text in a scanned PDF that another program made
+  searchable (OCR) is drawn in a real font instead of as solid boxes; a much larger heading, a
+  row in another font family or text in a coloured box is no longer merged into the paragraph
+  beside it; and double-clicking a one-letter word such as "a" selects only that word.
+- Edit a PDF: vector artwork whose bounding box names its corners in an unusual order can be
+  selected; deleting or replacing a picture also unlinks it from the page, so a copy saved with
+  Save As no longer carries it when nothing else uses it; and Bring to front or Send to back on
+  a picture already there says so instead of recording a change.
+- Watermarks, backgrounds and custom stamps made from a page of another PDF use only the area
+  that page shows, so artwork outside its crop box no longer comes in or changes the fit.
+- Redaction: applying marks removes a picture whose type the file gives indirectly (it stayed
+  in the saved file under the black box) and other embedded content it can't classify under a
+  mark, an imported redaction mark grows to cover everything it will remove, and the email
+  search takes all of an address with an apostrophe (o'brien@example.com).
+- Redaction: Apply stops without changing anything when a comment, link or field on a page
+  being redacted has a position that can't be read, and names the page and annotation (it could
+  stay in the redacted file); a page refused because its content can't be read safely is named
+  too, also by Remove hidden information.
+- Signatures (`signaturePanel` feature): a signature's signer, reason and date are read from
+  the version that was signed, and later changes are judged against that version, so an update
+  can't alter them or hide a change that isn't allowed. A signature shows as Invalid when a
+  field it locks was changed after signing, or when a later update slips in page content the
+  file's cross-reference table doesn't list; a lock it can't read leaves it Unknown. A
+  certified document that allows no changes shows its certification as Invalid when a signature
+  field is added or signed later (a document timestamp is still allowed).
+- Signatures: embedded revocation (OCSP) answers that carry their responder's certificate the
+  standard way are now read, so a signer they show as revoked makes the signature Invalid. A
+  new field that reuses a signed field's name isn't taken for that signature, and a signed XFA
+  form no longer shows as changed since signing just because it was opened.
+- An empty signature field no longer shows a Sign tab. Without the `digitalSignatures` feature
+  (as in `fill` and `edit`) it did nothing when clicked, and in `sign` and `full` it began
+  signing with a digital ID, which is no longer offered (see Changed).
+- Accessibility: marking a figure as decorative, or a tag as an artifact, changes nothing and
+  says why when the tag's content sits in a form object, an annotation or another page, or its
+  parent can't be found; it could change the wrong content or only part of it.
+- Pages: Set page boxes crops the margin you type on a page with a larger unit size (UserUnit)
+  instead of multiplying it, and shows such pages' margins in real units; inserting pages from
+  another PDF also brings its attached files, renaming any whose name is taken.
+- Bookmarks made from text styles open at the top of the heading on turned pages, and a heading
+  over several lines there is read in the order it is shown (`bookmarks` feature).
+- Export: RTF keeps pictures (turned as on the page), each page's size, Heading 1 and 2 styles,
+  the title and line breaks inside paragraphs and table cells, its table columns sit where they
+  belong (they were one left margin too far right), and tables that touch stay apart.
+- Export: Word and PowerPoint store a picture that appears many times only once, so files are
+  smaller; in Word and RTF a picture taller than the page is scaled to fit between the margins;
+  and HTML export stops embedding pictures at its size limit instead of growing without bound.
+- Comments: with a comment selected, the menu bar's Edit ▸ Copy copies it and Edit ▸ Paste
+  pastes copied comments, as Ctrl+C and Ctrl+V already did; both were greyed out.
+- Printing in the browser: when the browser can't print a document, the viewer says so and no
+  longer downloads a copy of the PDF (`<name> (print).pdf`) in its place in modes without the
+  `download` feature (all but `edit` and `full`).
+- `dirtyChanged` also fires when `load()` replaces a document that had unsaved changes, before
+  `load()` resolves. A page that kept the last `dirtyChanged` value went on warning about the
+  old document's changes.
+- Security advisories in dependencies: url 2.5.9 (RUSTSEC-2026-0592) and curve25519-dalek 5.1.0
+  (RUSTSEC-2026-0620).
+
+### Added
+
+- View ▸ Show/Hide ▸ **Rulers**: rulers along the top and left of the pages, measured from the
+  top-left corner of the page under the pointer in the units chosen in Preferences, with marks
+  that follow the pointer. The choice is remembered.
+- Edit text: a line break you add starts a new paragraph, set apart by half the font size
+  unless the Format text panel's paragraph spacing field (shown as planned before) sets another
+  gap, and justified text no longer stretches a paragraph's last line (`editContent` feature).
+- Add text takes Greek, Cyrillic and Latin letters outside the Western European set (such as ř
+  and ő) in its standard fonts, drawn with the bundled Inter font and kept in the saved PDF;
+  they were refused (`editContent` feature).
+- Protect using password ▸ Advanced Options can set an open password and a permissions password
+  together: one opens the file, the other changes its restrictions (`security` feature).
+- Auto-tag marks running headers, footers and page numbers that repeat at the top or bottom of
+  the pages as page decoration (artifacts), so screen readers skip them (`accessibility`
+  feature).
+- Form buttons that add a page from one of the form's page templates, or show or hide a
+  template page, now work (`javascript` and `pages` features).
+- Edit ▸ **Import form data…** and **Export form data…** in the `fill` and `sign` modes, after
+  Clear form and in the command palette: import a form's field values from a data file (XFDF,
+  FDF, XML, CSV or text) or export them. In 0.2.8 only the command palette listed them, and
+  importing didn't work in the browser (`formFill` feature).
+- The Compress a PDF tools include **Audit space usage**, which shows how much of the file each
+  kind of content takes; it was only in Document Properties and the PDF Optimizer (`download`
+  feature).
+- Preferences ▸ Interface size also offers 110% and 115% (`preferences` feature).
+
+### Changed
+
+- pdfcraft's interface now runs on a new UI framework. It is meant to look and work as before,
+  but some menus, toolbars and dialogs differ in small details.
+- Panels can again be dragged into floating windows or docked elsewhere, such as on the other
+  side; View ▸ Reset side panels puts them back. With `ui.lockLayout` on, or the `preferences`
+  feature off, the panels and the floating tool bar stay where they are and panel headers have
+  no close button; the rail and the View menu still open and close panels.
+- Signing and certifying with a digital ID are no longer offered (the `sign` and `full` modes,
+  or any configuration with `digitalSignatures` on): Sign ▸ Digitally sign and the two Certify
+  commands, the Use a certificate tools, an empty signature field's Sign tab and the Signatures
+  panel's Sign this field… are gone. They never completed in the browser, where no digital ID
+  could be created or imported and the signed copy could not be saved. The `digitalSignatures`
+  feature now covers only trusting and exporting signers' certificates in the Signatures panel;
+  validating signatures there works as before. As in the other modes, a signature field no
+  longer takes a click, so a signed one no longer opens the Signatures panel (Sign ▸ Signatures
+  panel and the rail still do).
+- Preferences start over once after the update. The viewer now keeps them, with saved Fill &
+  Sign signatures and initials, custom stamps and comment tool styles, in the localStorage item
+  `<storage_key>/config.toml` (`free-pdf-sdk/config.toml` by default, the previous copy in
+  `free-pdf-sdk/config.toml.bak`), and doesn't read the `free-pdf-sdk` item 0.2.8 saved.
+  If something other than the viewer leaves `<storage_key>/config.toml` unreadable, the viewer
+  moves it aside unchanged to `<storage_key>/config.aside-<n>.toml` and doesn't delete the copy.
+  White-label builds: `storage_key` in `brand/brand.toml` must be one name without `/`, or the
+  build stops (with a `/` the viewer would share its settings with other apps on the origin).
+- Full screen mode (View menu, Ctrl+L) shows one page at a time filling the viewer edge to
+  edge, without margins, page shadow or the notice bar above the pages, and Esc closes the find
+  bar before it leaves full screen. Preferences can keep the usual page display (such as
+  continuous scrolling) in full screen, and let only Ctrl+L leave it, as for a kiosk
+  (`preferences` feature).
+- With continuous scrolling off, the scroll bar spans the whole document: dragging it turns
+  from page to page (or spread to spread) and moves through a page taller than the view.
+- The Print dialog puts its settings and page preview in two columns that fit its width, so the
+  preview stays in view in a narrow viewer; long translated settings scroll in their column,
+  and right-to-left languages put the preview on the left (`print` feature).
+- The bar over selected text shows icons (Add comment, Highlight, Underline, Strikethrough,
+  Replace text, Copy) instead of words, sits where the selection ends, and stays hidden while a
+  comment is typed.
+- Freehand highlight has an icon of its own, and the Comments panel lists freehand highlights
+  as such instead of as drawings (`markup` feature).
+- Deleting pages (from the Pages panel or its Delete key, a page's right-click menu or Delete
+  pages) asks for confirmation first (`pages` feature).
+- Importing a data file needs the feature of what the file holds: `formFill` for field values
+  and `comments` for comments. In the `review` and `annotate` modes Import comments… refuses a
+  file that holds form field values ("Not allowed") instead of filling the fields in, and in
+  the `fill` and `sign` modes Import form data… refuses one that also holds comments. An XFDF
+  file that pdfcraft would read as an XFA form's data, as it can when a long prolog (for
+  example more than 100 comments) comes before the `<xfdf>` element, counts as field values
+  too, and `importXfdf` refuses it with `XFDF_INVALID` whatever the document.
+- White-label builds: exported Word and RTF files name PdfCraft as the program that made them
+  (Word's document properties, RTF's generator), and PowerPoint files name craft-pptx; before,
+  none named a program (`export` feature).
+- Export form data on an XFA form downloads the form's data as XML (`<name>.xml`), as Acrobat
+  exports it, instead of XFDF (`formFill` feature).
+- The viewer's `.wasm` is 22.7 MB with Brotli (was 14.9 MB) and 36.0 MB with gzip (was 22.9 MB),
+  most of it pdfcraft's new UI framework. On a slow connection the first visit takes longer, and
+  `init` still waits 30 seconds for the viewer to start.
+
+Based on pdfcraft 0.23.2, upstream commit `1955e563`.
+
 ## [0.2.8] - 2026-11-17
 
 pdfcraft updated from 0.18.1 to 0.21.1. No change to the JavaScript API or the postMessage

@@ -63,7 +63,7 @@ page. The viewer is an iframe loaded from that folder, and it talks to your page
 `postMessage`; `init` rejects with `BAD_REQUEST` if `baseUrl` is on another origin. The PDF itself
 can come from anywhere your page can `fetch`.
 
-The folder includes a large WebAssembly file (about 15 MB compressed with Brotli). Serve `.wasm` files as
+The folder includes a large WebAssembly file (about 23 MB compressed with Brotli). Serve `.wasm` files as
 `application/wasm`, compressed if your server can; [Hosting and security](/docs/hosting-and-security/)
 covers headers, caching and Content-Security-Policy.
 
@@ -318,8 +318,8 @@ viewer files once and reuses them from its cache.
   Whatever you send to your server (XFDF, the saved PDF) is your code's choice.
 - The viewer needs WebGL.
 - Any configuration without an editing feature is read-only (`view` mode, for example).
-  `importXfdf` and `deleteAllAnnotations` need an annotation feature; without one they reject
-  with `READ_ONLY`.
+  `importXfdf` needs the `comments` feature and `deleteAllAnnotations` an annotation feature;
+  without them they reject with `READ_ONLY`.
 - [Configuration](/docs/configuration/) lists every mode, feature and `ui` option, and the
   [API reference](/docs/api/) every method.
 - Prefer markup to code? The [Web Component](/docs/web-component/) wraps all of this in

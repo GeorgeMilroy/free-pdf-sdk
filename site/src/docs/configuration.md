@@ -56,7 +56,7 @@ and for any other configuration where you turn every editing feature off.
 | Leave review comments: notes, text boxes, highlights | `review` |
 | Mark up the document with any kind of annotation, including Fill & Sign, without changing anything else | `annotate` |
 | Fill in a form | `fill` |
-| Fill in a form and sign it with a digital ID | `sign` |
+| Fill in a form, sign it with Fill & Sign, and trust or export signers' certificates | `sign` |
 | Rearrange, insert, delete or rotate pages and edit bookmarks | `organize` |
 | Author documents: content, forms, pages, accessibility | `edit` |
 | Use everything the viewer offers | `full` |
@@ -82,8 +82,11 @@ the PDF and travel as XFDF (see [Annotations and XFDF](/docs/annotations-and-xfd
 
 `fillSign` places typed text, marks and drawn or typed signatures on the page (it works on any
 PDF, not only forms). `formFill` fills real form fields, `formDesign` creates and edits them.
-`digitalSignatures` signs with a certificate; `signaturePanel` only shows and validates
-existing signatures and does not change the document.
+`signaturePanel` only shows and validates existing signatures and does not change the
+document. `digitalSignatures` adds trusting and exporting signers' certificates to the
+signatures panel. That doesn't change the document either, but it still counts as a feature
+that does, so a configuration with it on is not read-only. Signing or certifying with a
+digital ID is not available in the browser.
 
 ### Pages & content
 
@@ -284,7 +287,7 @@ const viewer = await FreePdf.init(element, {
     toolsPanel: true,
     quickToolbar: false,   // no floating tool bar beside the page
     searchBox: false,      // no "Find tools and commands" box
-    lockLayout: true,      // no Reset side panels
+    lockLayout: true,      // panels stay where they are
     externalLinks: false,  // links to web pages in the document don't open
   },
 });
@@ -342,9 +345,12 @@ Prefer **features** whenever one matches what you want to remove:
   remove one tool inside a feature you keep, for example squiggly underline while keeping the
   other markup tools, or the viewer's Save command while keeping undo.
 
-Neither affects your own code: `disabledElements: ["import"]` hides the viewer's Import
-commands, but `viewer.importXfdf()` still works. The API refuses `importXfdf` and
-`deleteAllAnnotations` with `READ_ONLY` only when no annotation feature is on.
+`disabledElements` doesn't affect your own code: `disabledElements: ["import"]` hides the
+viewer's Import commands, but `viewer.importXfdf()` still works. Features make two API calls
+reject with `READ_ONLY`: `importXfdf` when the `comments` feature is off, and
+`deleteAllAnnotations` when no annotation feature is on. Both also reject when the document
+holds a comment whose kind's feature is off (`importXfdf` only with `replace: true`, which
+deletes the existing comments first), or when the document can't be edited.
 
 ## Next steps
 

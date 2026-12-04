@@ -6,6 +6,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
+use craft::theme::ModeChoice;
 use fps_core::doc;
 use fps_core::features::FeatureConfig;
 use fps_core::protocol::{Config, Request, Theme, Zoom, parse_request};
@@ -13,7 +14,6 @@ use fps_core::{ErrorCode, RpcError};
 use pdfcraft_engine::DocId;
 use pdfcraft_ui_egui::features::{Feature, FeatureSet};
 use pdfcraft_ui_egui::profile::UiProfile;
-use pdfcraft_ui_egui::theme::ThemePreference;
 use pdfcraft_ui_egui::{LeftPanel, PdfCraftApp};
 use serde_json::{Value, json};
 
@@ -34,6 +34,8 @@ struct PendingLoad {
 
 pub struct Viewer {
     app: PdfCraftApp,
+    /// The canvas's context: pdfcraft's calls that open, change or show something take it.
+    ctx: egui::Context,
     bridge: Bridge,
     inbox: Inbox,
     saves: SaveQueue,
@@ -48,9 +50,10 @@ pub struct Viewer {
 }
 
 impl Viewer {
-    pub fn new(app: PdfCraftApp, bridge: Bridge, inbox: Inbox) -> Self {
+    pub fn new(app: PdfCraftApp, bridge: Bridge, inbox: Inbox, ctx: egui::Context) -> Self {
         let mut viewer = Self {
             app,
+            ctx,
             bridge,
             inbox,
             saves: Rc::new(RefCell::new(Vec::new())),
@@ -63,6 +66,12 @@ impl Viewer {
         };
         // Locked from the first frame: view mode until the host's `configure` says otherwise.
         viewer.apply_profile();
+        // The host page decides whether to warn before it is left (`isDirty`, `dirtyChanged`). pdfcraft's web build
+        // makes the browser ask "Leave site?" while work is unsaved, which would hold the host's page as well.
+        viewer.app.leave_prompt = false;
+        // The exports that ask where to save (Word, comments, an optimized copy...) download under their suggested
+        // name: pdfcraft's web build answers their Save picker as unavailable and saves nothing.
+        viewer.app.save_picks_download = true;
         // The UI's Save hands the saved PDF to the host (event `saveRequested`); the viewer never
         // downloads files on its own.
         let saves = Rc::clone(&viewer.saves);
@@ -199,20 +208,22 @@ impl Viewer {
                 if !usize::try_from(page).is_ok_and(|p| p <= count) {
                     return Err(RpcError::bad_request(format!("page {page} is past the last page ({count})")));
                 }
-                self.app.set_option("page", &page.to_string()).map_err(RpcError::internal)?;
+                self.app.set_option(&self.ctx, "page", &page.to_string()).map_err(RpcError::internal)?;
                 ok(json!({}))
             }
             Request::SetZoom { zoom } => {
                 let fit = match zoom {
                     Zoom::Percent(p) => {
-                        self.app.set_option("zoom", &format!("{p}")).map_err(RpcError::internal)?;
+                        self.app.set_option(&self.ctx, "zoom", &format!("{p}")).map_err(RpcError::internal)?;
                         return ok(json!({}));
                     }
                     Zoom::FitWidth => pdfcraft_ui_egui::canvas::Fit::Width,
                     Zoom::FitPage => pdfcraft_ui_egui::canvas::Fit::Page,
                 };
                 let view = self.app.active.and_then(|i| self.app.views.get_mut(i)).ok_or_else(RpcError::no_document)?;
-                view.set_fit(fit);
+                // The page view keeps the current page in view, at its top, when the fit changes (as the
+                // toolbar's Fit to width does).
+                view.view.fit = fit;
                 ok(json!({}))
             }
             Request::IsDirty => ok(json!(self.app.first_dirty().is_some())),
@@ -227,22 +238,12 @@ impl Viewer {
         }
     }
 
-    /// The document's Will Save JavaScript, as the viewer's own Save runs it before writing
-    /// (`PdfCraftApp::run_document_actions`): what it changes is part of what `save` returns. Does
-    /// nothing while the configuration leaves JavaScript off (the engine's is off then).
+    /// The document's Will Save JavaScript, run as the viewer's own Save runs it before writing
+    /// (`PdfCraftApp::run_document_actions`, which also puts the steps it takes in the profile's
+    /// undo log, so Undo takes them back as it does an edit): what it changes is part of what `save`
+    /// returns. Does nothing while the configuration leaves JavaScript off (the engine's is off then).
     fn will_save(&mut self, id: DocId) {
-        let before = self.app.session.get(id).map(|d| d.edit_generation());
-        let out = self.app.session.run_document_actions(id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
-        if self.app.session.get(id).map(|d| d.edit_generation()) != before
-            && let Some(info) = self.app.session.get(id).map(|d| d.info.clone())
-        {
-            for view in self.app.views.iter_mut().filter(|v| v.id == id) {
-                view.document_changed(&info);
-            }
-        }
-        if !out.is_empty() {
-            self.app.handle_js(id, out);
-        }
+        self.app.run_document_actions(&self.ctx, id, pdfcraft_engine::js::DocumentScriptEvent::WillSave);
     }
 
     /// The open document.
@@ -279,11 +280,12 @@ impl Viewer {
 
     /// Applies an edit through the app, so the canvas, undo and panels follow.
     fn apply(&mut self, edit: pdfcraft_engine::Edit) -> Result<(), RpcError> {
-        self.app.toast = None;
-        if self.app.apply_edit(edit) {
+        // A refused edit posts why as a notice; the fork keeps the last one's text for us.
+        self.app.last_notice = None;
+        if self.app.apply_edit(&self.ctx, edit) {
             return Ok(());
         }
-        let message = self.app.toast.take().map_or_else(|| "the change could not be made".to_owned(), |(m, _)| m);
+        let message = self.app.last_notice.take().unwrap_or_else(|| "the change could not be made".to_owned());
         Err(RpcError::internal(message))
     }
 
@@ -324,18 +326,18 @@ impl Viewer {
             ..UiProfile::default()
         });
         if was_read_only && !resolved.read_only {
-            let _ = self.app.set_option("mode", "all");
+            let _ = self.app.set_option(&self.ctx, "mode", "all");
             self.app.left = LeftPanel::AllTools;
             // Opens the panel and brings its tab to the front if it shares a group.
-            let _ = self.app.set_option("left", "open");
+            let _ = self.app.set_option(&self.ctx, "left", "open");
         }
     }
 
     fn set_theme(&mut self, theme: Theme) {
         let (pref, attr) = match theme {
-            Theme::Light => (ThemePreference::Light, "light"),
-            Theme::Dark => (ThemePreference::Dark, "dark"),
-            Theme::System => (ThemePreference::System, "system"),
+            Theme::Light => (ModeChoice::Light, "light"),
+            Theme::Dark => (ModeChoice::Dark, "dark"),
+            Theme::System => (ModeChoice::System, "system"),
         };
         self.app.set_theme_preference(pref);
         // The page behind the canvas, for the first paint and resizes.
@@ -348,7 +350,7 @@ impl Viewer {
     fn set_locale(&mut self, locale: &str) -> String {
         let primary = locale.split('-').next().unwrap_or(locale);
         for candidate in [locale, primary, "en"] {
-            if self.app.set_option("language", candidate).is_ok() {
+            if self.app.set_option(&self.ctx, "language", candidate).is_ok() {
                 return candidate.to_owned();
             }
         }
@@ -357,7 +359,7 @@ impl Viewer {
 
     fn close_all(&mut self) {
         // A password prompt for the previous file must not catch the next one.
-        self.app.submit_password(None);
+        self.app.submit_password(&self.ctx, None);
         for i in (0..self.app.views.len()).rev() {
             self.app.close_tab(i);
         }
@@ -369,7 +371,7 @@ impl Viewer {
             return Err(RpcError::new(ErrorCode::Busy, "a document is already loading"));
         }
         self.close_all();
-        if let Err(e) = self.app.open_bytes(name, None, data) {
+        if let Err(e) = self.app.open_bytes(&self.ctx, name, None, data) {
             let err = RpcError::new(ErrorCode::LoadFailed, e);
             self.document_error(&err);
             return Err(err);
@@ -379,14 +381,14 @@ impl Viewer {
         let mut owner_password = password;
         if self.app.password_prompt.is_some() {
             let Some(pw) = owner_password.take() else {
-                self.app.submit_password(None);
+                self.app.submit_password(&self.ctx, None);
                 let err = RpcError::new(ErrorCode::NeedsPassword, "the document needs a password to open");
                 self.document_error(&err);
                 return Err(err);
             };
-            self.app.submit_password(Some(pw));
+            self.app.submit_password(&self.ctx, Some(pw));
             if self.app.password_prompt.is_some() {
-                self.app.submit_password(None);
+                self.app.submit_password(&self.ctx, None);
                 let err = RpcError::new(ErrorCode::WrongPassword, "the password is incorrect");
                 self.document_error(&err);
                 return Err(err);
@@ -429,8 +431,14 @@ impl Viewer {
         }
         let Some(d) = self.app.session.get(doc_id) else { return };
         let info = json!({ "pageCount": doc::page_count(d), "permissions": doc::permissions(d) });
-        self.last_dirty = self.app.first_dirty().is_some();
         self.last_comments = Some((doc_id, d.edit_generation(), comments_fingerprint(d)));
+        // The document this one replaced may have had unsaved changes: the host hears of a different state before load()
+        // resolves, as of any other change.
+        let dirty = self.app.first_dirty().is_some();
+        if dirty != self.last_dirty {
+            self.last_dirty = dirty;
+            self.bridge.event("dirtyChanged", &json!({ "dirty": dirty }));
+        }
         let mut result = info.clone();
         if let Some(obj) = result.as_object_mut() {
             obj.insert("unlocked".into(), json!(unlocked));
@@ -491,19 +499,47 @@ fn comments_fingerprint(d: &pdfcraft_engine::Document) -> u64 {
 
 impl eframe::App for Viewer {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        self.app.raw_input_hook(ctx, raw);
+        eframe::App::raw_input_hook(&mut self.app, ctx, raw);
     }
 
+    /// pdfcraft writes its preferences to its settings store (the browser's storage, under the brand's key).
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        self.app.save(storage);
+        eframe::App::save(&mut self.app, storage);
     }
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
-        self.app.logic(ctx, frame);
+        eframe::App::logic(&mut self.app, ctx, frame);
         self.pump(ctx);
+        // eframe runs `logic` alone while the tab is hidden, so a link opened there is caught here too.
+        open_new_tabs_without_opener(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        self.app.ui(ui, frame);
+        eframe::App::ui(&mut self.app, ui, frame);
+        open_new_tabs_without_opener(ui.ctx());
+    }
+}
+
+/// Opens the new tabs pdfcraft asked for in this pass (a document's web or email link once the user allows it, and
+/// pdfcraft's own links, such as About's) with `noopener` and `noreferrer`: the opened page gets no handle on the
+/// viewer or the host page, and no referrer. pdfcraft hands them to eframe as `OutputCommand::OpenUrl`, and eframe's
+/// web runner would open them with a bare `window.open(url, "_blank")`. It reads a pass's commands only after
+/// `logic` and `ui` return, so the ones taken out here never reach it. An address for this tab stays with eframe.
+fn open_new_tabs_without_opener(ctx: &egui::Context) {
+    let urls = ctx.output_mut(|output| {
+        let mut urls = Vec::new();
+        output.commands.retain(|command| match command {
+            egui::OutputCommand::OpenUrl(open) if open.new_tab => {
+                urls.push(open.url.clone());
+                false
+            }
+            _ => true,
+        });
+        urls
+    });
+    for url in urls {
+        if let Err(e) = craft::platform::open::open_external(&url) {
+            web_sys::console::warn_1(&format!("Free PDF SDK: a link could not be opened: {e}").into());
+        }
     }
 }

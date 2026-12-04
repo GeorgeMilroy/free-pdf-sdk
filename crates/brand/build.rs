@@ -41,6 +41,16 @@ fn main() {
         }
         values.push((key.to_owned(), value.replace("\\\"", "\"")));
     }
+    // The viewer keeps its settings under `<storage_key>/config.toml`. pdfcraft takes the key as the viewer's own
+    // folder only when it is one plain name; any other key would share PdfCraft's folder with every app that does.
+    if let Some((_, key)) = values.iter().find(|(k, _)| k == "storage_key")
+        && (key.contains('/') || key == "." || key == "..")
+    {
+        println!(
+            "cargo:warning=brand.toml: storage_key must be one name without '/' (the viewer keeps its settings under <storage_key>/config.toml)"
+        );
+        std::process::exit(1);
+    }
     let mut out = String::new();
     for key in KEYS {
         let value = values.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str()).unwrap_or("");

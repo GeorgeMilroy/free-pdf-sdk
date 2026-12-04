@@ -19,6 +19,9 @@ serde_json = { workspace = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 pdfcraft-ui-egui = { workspace = true }
 pdfcraft-engine = { workspace = true }
+# The framework pdfcraft is built on: its runtime goes on the canvas's context, and the host the app starts with
+# reads the browser's files.
+craft = { workspace = true, features = ["platform-browser", "ui", "window"] }
 eframe = { workspace = true, features = ["default_fonts", "glow", "persistence", "accesskit"] }
 egui = { workspace = true }
 wasm-bindgen = { workspace = true }

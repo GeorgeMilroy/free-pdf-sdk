@@ -3,17 +3,25 @@
   Brings a new pdfcraft upstream into Free PDF SDK. Stops at the first failure; never pushes.
 
 .DESCRIPTION
-  1. git fetch upstream (and origin) in the pdfcraft clone
-  2. fork main: fast-forward to upstream/main, or merge upstream/main when the fork has its own
-     commits (local only; stops on a conflict)
-  3. rebase free-pdf-sdk/patches onto upstream/main (in its worktree; stops on a conflict)
+  1. git fetch upstream (and origin) in the pdfcraft clone; the new base is -Upstream
+  2. fork main: fast-forward to the new base, or merge it when the fork has its own commits
+     (local only; stops on a conflict)
+  3. rebase the patches - the commits on top of the upstream commit Cargo.toml pins now - onto
+     the new base (in its worktree; stops on a conflict)
   4. scoped pdfcraft tests: cargo fmt --check, clippy and test for the patched crates (-j 2)
   5. tag the new patch-branch commit fps-upstream-<yyyymmdd>[-n] so it stays reachable after the
      branch is force-pushed
   6. bump the pdfcraft revs in Cargo.toml (upstream base and fork patch commit), and
      craft-i18n.rev to the translations commit that upstream pdfcraft names
-  7. cargo update -p for the pdfcraft crates, then this repo's whole test suite and wasm build
+  7. cargo update -p for the pdfcraft crates, and the crates.io packages upstream pdfcraft's
+     Cargo.lock has newer (scripts/match-upstream-lock.mjs, which lists every package that
+     changed); then this repo's whole test suite and wasm build
   Then it prints the exact push commands for you to run.
+
+.PARAMETER Upstream
+  The upstream commit to build on: upstream/main (the default), or a release tag such as v0.23.2
+  when upstream's release line carries fixes that main does not have yet. Resolved to its commit
+  once, right after the fetch, so a background fetch moving upstream/main changes nothing.
 
 .PARAMETER Pdfcraft
   The pdfcraft clone (remotes: origin = your fork, upstream = storytold/pdfcraft).
@@ -26,10 +34,11 @@
 #>
 [CmdletBinding()]
 param(
+  [string]$Upstream = "upstream/main",
   [string]$Pdfcraft = "D:\Developments\storytold\pdfcraft",
   [string]$Worktree = "D:\Developments\storytold\pdfcraft-fps",
   [string]$PatchBranch = "free-pdf-sdk/patches",
-  [string[]]$PatchedCrates = @("pdfcraft-ui-egui"),
+  [string[]]$PatchedCrates = @("pdfcraft-ui-egui", "pdfcraft-engine"),
   [switch]$SkipPdfcraftTests,
   [int]$Jobs = 2
 )
@@ -64,11 +73,14 @@ if ((GitOut $repo status --porcelain) -ne "") { throw "this repository has uncom
 Step "1. fetch upstream and origin"
 Git $Pdfcraft fetch upstream --tags
 Git $Pdfcraft fetch origin
-$upstream = GitOut $Pdfcraft rev-parse upstream/main
-Write-Host "upstream/main is $upstream"
+# PowerShell names are case-insensitive: $upstream below IS the -Upstream parameter, so keep the
+# name it was given before it becomes the commit.
+$upstreamRef = $Upstream
+$upstream = GitOut $Pdfcraft rev-parse --verify "$upstreamRef^{commit}"
+Write-Host "$upstreamRef is $upstream"
 
 # 2 -------------------------------------------------------------------------------------------
-Step "2. bring the fork's main up to upstream/main (local only)"
+Step "2. bring the fork's main up to $upstreamRef (local only)"
 $mainWorktree = $null
 foreach ($line in (GitOut $Pdfcraft worktree list --porcelain) -split "\r?\n") {
   if ($line -match '^worktree (.+)$') { $wt = $Matches[1].Trim() }
@@ -76,23 +88,23 @@ foreach ($line in (GitOut $Pdfcraft worktree list --porcelain) -split "\r?\n") {
 }
 $mainOld = GitOut $Pdfcraft rev-parse main
 $saved = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-& $gitExe -C $Pdfcraft merge-base --is-ancestor main upstream/main
+& $gitExe -C $Pdfcraft merge-base --is-ancestor main $upstream
 $canFastForward = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = $saved
 if ($canFastForward) {
-  if ($mainWorktree) { Git $mainWorktree merge --ff-only upstream/main }
-  else { Git $Pdfcraft branch -f main upstream/main }
+  if ($mainWorktree) { Git $mainWorktree merge --ff-only $upstream }
+  else { Git $Pdfcraft branch -f main $upstream }
   Write-Host "main fast-forwarded to $upstream"
 } else {
   if (-not $mainWorktree) { throw "main has its own commits and is not checked out anywhere: check it out in a worktree, then run again" }
   if ((GitOut $mainWorktree status --porcelain) -ne "") { throw "$mainWorktree (main) has uncommitted changes" }
-  Git $mainWorktree merge --no-edit upstream/main
-  Write-Host "merged upstream/main into main (the fork has its own commits)"
+  Git $mainWorktree merge --no-edit -m "Merge $upstreamRef ($upstream)" $upstream
+  Write-Host "merged $upstreamRef into main (the fork has its own commits)"
 }
 $mainNew = GitOut $Pdfcraft rev-parse main
 
 # 3 -------------------------------------------------------------------------------------------
-Step "3. rebase $PatchBranch onto upstream/main"
+Step "3. rebase $PatchBranch onto $upstreamRef"
 if (-not (Test-Path $Worktree)) { Git $Pdfcraft worktree add $Worktree $PatchBranch }
 if ((GitOut $Worktree status --porcelain) -ne "") { throw "$Worktree has uncommitted changes" }
 $head = GitOut $Worktree rev-parse --abbrev-ref HEAD
@@ -101,15 +113,36 @@ $patchOld = GitOut $Worktree rev-parse HEAD
 # The lease for the force-push: what the fork on GitHub holds now (nothing on a first push).
 $saved = $ErrorActionPreference; $ErrorActionPreference = "Continue"
 $remoteOld = (& $gitExe -C $Pdfcraft rev-parse --verify --quiet "refs/remotes/origin/$PatchBranch" | Out-String).Trim()
+& $gitExe -C $Worktree merge-base --is-ancestor $upstream HEAD
+$onUpstream = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = $saved
-$count = GitOut $Worktree rev-list --count "upstream/main..HEAD"
-Write-Host "rebasing $count patch commit(s)"
-$saved = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-& $gitExe -C $Worktree rebase upstream/main
-$rebased = ($LASTEXITCODE -eq 0)
-$ErrorActionPreference = $saved
-if (-not $rebased) {
-  throw "FAILED: the rebase stopped on a conflict in $Worktree. Resolve it there (git status; edit; git add; git rebase --continue), or git rebase --abort, then run this script again."
+if ($onUpstream) {
+  # A run after a resolved conflict, or after a later step failed: the patches are on it already.
+  Write-Host "$PatchBranch is already on $upstream"
+} else {
+  # The patches are the commits on top of the upstream commit this repository pins now. Moving
+  # exactly those (--onto) also works between upstream's lines (main and a release tag), where a
+  # plain rebase would replay the other line's commits as well.
+  $pinned = [regex]::Match((Get-Content (Join-Path $repo "Cargo.toml") -Raw), 'git = "https://github\.com/storytold/pdfcraft", rev = "([0-9a-f]{40})"')
+  if (-not $pinned.Success) { throw "Cargo.toml pins no storytold/pdfcraft commit" }
+  $base = $pinned.Groups[1].Value
+  $saved = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  & $gitExe -C $Worktree merge-base --is-ancestor $base HEAD
+  $onBase = ($LASTEXITCODE -eq 0)
+  $ErrorActionPreference = $saved
+  if (-not $onBase) { throw "$PatchBranch is not on the upstream commit Cargo.toml pins ($base): rebase it by hand" }
+  # Upstream's history has merges and the patch stack has none, so a merge here means the branch
+  # holds more than the patches (it was moved to another upstream commit by hand).
+  if ((GitOut $Worktree rev-list --count --merges "$base..HEAD") -ne "0") { throw "$PatchBranch holds merges on top of $base, not only the patches: rebase it by hand" }
+  $count = GitOut $Worktree rev-list --count "$base..HEAD"
+  Write-Host "rebasing $count patch commit(s) from $base onto $upstream"
+  $saved = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  & $gitExe -C $Worktree rebase --onto $upstream $base
+  $rebased = ($LASTEXITCODE -eq 0)
+  $ErrorActionPreference = $saved
+  if (-not $rebased) {
+    throw "FAILED: the rebase stopped on a conflict in $Worktree. Resolve it there (git status; edit; git add; git rebase --continue), or git rebase --abort, then run this script again."
+  }
 }
 $patch = GitOut $Worktree rev-parse HEAD
 Write-Host "patch branch: $patchOld -> $patch"
@@ -135,7 +168,7 @@ $date = Get-Date -Format "yyyyMMdd"
 $tag = "fps-upstream-$date"
 $n = 1
 while ((GitOut $Pdfcraft tag --list $tag) -ne "") { $n++; $tag = "fps-upstream-$date-$n" }
-Git $Pdfcraft tag -a $tag $patch -m "Free PDF SDK patches on upstream $upstream"
+Git $Pdfcraft tag -a $tag $patch -m "Free PDF SDK patches on upstream $upstream ($upstreamRef)"
 Write-Host "tagged $patch as $tag"
 
 # 6 -------------------------------------------------------------------------------------------
@@ -164,6 +197,9 @@ Step "7. cargo update and the whole test suite"
 Push-Location $repo
 try {
   Run "cargo update (pdfcraft)" { cargo update -p pdfcraft-engine -p pdfcraft-ui-egui }
+  # Shared crates.io dependencies the lock above already satisfies stay where they were: take the
+  # newer versions upstream pdfcraft's own lock has (its CI tested them; advisory fixes land there).
+  Run "cargo update (pdfcraft's lock)" { node scripts/match-upstream-lock.mjs --pdfcraft $Pdfcraft --rev $upstream }
   Run "collect notices" { node scripts/collect-notices.mjs --pdfcraft $Pdfcraft }
   Run "cargo fmt --check" { cargo fmt --all --check }
   Run "cargo clippy (native)" { cargo clippy -p fps-core -p fps-brand -p fps-tests --all-targets -j $Jobs -- -D warnings }

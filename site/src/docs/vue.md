@@ -255,8 +255,8 @@ async function upload({ data }: { data: Uint8Array }) {
 ```
 
 `@document-loaded` can fire before `viewer()` is set for the first document, so `restore` waits
-with `whenReady()`. In `annotate` mode comments can be imported; without an annotation feature
-(`view` or `organize` mode, say) `importXfdf` rejects with `READ_ONLY`.
+with `whenReady()`. In `annotate` mode comments can be imported; without the `comments` feature
+(`view`, `organize`, `fill` or `sign` mode, say) `importXfdf` rejects with `READ_ONLY`.
 
 ## Nuxt
 

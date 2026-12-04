@@ -342,7 +342,7 @@
     },
     {
       "category": "Forms & signing",
-      "description": "Signing and certifying with a digital ID (certificate).",
+      "description": "Trusting and exporting signers' certificates in the signatures panel. Signing with a digital ID is not available in the browser.",
       "edits": true,
       "key": "digitalSignatures",
       "modes": [
@@ -498,7 +498,7 @@
     },
     {
       "category": "Output",
-      "description": "Save As, saving optimized copies, attachments and reports from the viewer.",
+      "description": "Save As, saving optimized copies and reports from the viewer.",
       "edits": false,
       "key": "download",
       "modes": [
@@ -714,7 +714,7 @@
       "key": "fill"
     },
     {
-      "description": "Form filling, Fill & Sign and digital signatures.",
+      "description": "Filling in forms and Fill & Sign, plus trusting and exporting signers' certificates. Signing with a digital ID is not available in the browser.",
       "features": [
         "copy",
         "digitalSignatures",
@@ -906,7 +906,7 @@
     },
     {
       "default": false,
-      "description": "Hides the Reset side panels command (panels are docked: they can't be moved or floated anyway).",
+      "description": "Panels and the floating tool bar stay where they are: they can't be dragged, floated or closed from their headers. Reset side panels, the rail's dock-side button and the Preferences rows that choose the panels' sides are hidden. The rail and the View menu still open and close panels.",
       "key": "lockLayout"
     },
     {

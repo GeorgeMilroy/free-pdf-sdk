@@ -58,7 +58,7 @@ The usual causes:
 - A CSP blocked the viewer's script or WebAssembly. (Missing WebGL usually gives `INTERNAL`
   instead: the viewer loads but can't start.)
 - A very slow connection on the first visit, while the browser downloads the `.wasm` (about
-  15 MB with Brotli, 23 MB with gzip). Serve it compressed and cached.
+  23 MB with Brotli, 36 MB with gzip). Serve it compressed and cached.
 
 ## A method call fails with `TIMEOUT`
 
@@ -95,7 +95,7 @@ that. A request that timed out is dropped by the viewer, so it never takes effec
 The viewer runs in mobile browsers that support WebAssembly and WebGL, in the same iframe as on
 the desktop. Keep in mind:
 
-- The first visit downloads about 15 MB (compressed with Brotli); cache headers make later visits load from
+- The first visit downloads about 23 MB (compressed with Brotli); cache headers make later visits load from
   the browser cache.
 - Memory is tighter than on desktops, so very large PDFs may fail to open.
 - Give the container a height that fits the screen, such as `height: 100dvh`, and consider
@@ -154,7 +154,8 @@ keeps its own preferences in the browser's storage for your origin.
 
 The default mode is `view`. Choose a mode that edits, such as `annotate`. Any configuration with
 no editing feature is read-only, and in that state `importXfdf` and `deleteAllAnnotations`
-reject with `READ_ONLY`. Check what the viewer resolved:
+reject with `READ_ONLY`; `importXfdf` also needs the `comments` feature, which `fill` and `sign`
+leave off. Check what the viewer resolved:
 
 ```ts
 const config = await viewer.getConfig();

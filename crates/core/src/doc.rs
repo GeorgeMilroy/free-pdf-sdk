@@ -158,9 +158,20 @@ pub fn plan_import(doc: &Document, xfdf_text: &str) -> Result<ImportPlan, RpcErr
     if xfdf::has_field_values(xfdf_text)? {
         return Err(RpcError::new(ErrorCode::XfdfInvalid, "the XFDF holds form field values; importXfdf imports comments only"));
     }
+    let read = xfdf::read(xfdf_text)?;
+    // pdfcraft's import can read XFDF with a long prolog as XFA data (`pdfcraft_engine::reads_as_xfa_data`): in the first
+    // 64 KiB of the text as it decodes it (all of it when that cut would split a character), it skips 100 prolog items at
+    // most and reads what follows as the root's start tag, which can be a 101st prolog item or a start tag the cut leaves
+    // as `<xfd`. An XFA form takes such a file as its data, replacing its fields' values, or refuses it, and imports none
+    // of its comments. Refused in every document, so that this rule doesn't depend on the document.
+    if pdfcraft_engine::reads_as_xfa_data(xfdf_text.as_bytes()) {
+        return Err(RpcError::new(
+            ErrorCode::XfdfInvalid,
+            "pdfcraft would read this XFDF as XFA form data, as it can when a long prolog (comments, processing instructions or white space) comes before the <xfdf> element",
+        ));
+    }
     let pages = page_count(doc);
-    let items: Vec<xfdf::XfdfAnnot> =
-        xfdf::read(xfdf_text)?.into_iter().filter(|a| a.page.and_then(|p| usize::try_from(p).ok()).is_some_and(|p| p < pages)).collect();
+    let items: Vec<xfdf::XfdfAnnot> = read.into_iter().filter(|a| a.page.and_then(|p| usize::try_from(p).ok()).is_some_and(|p| p < pages)).collect();
     let top: Vec<xfdf::XfdfAnnot> = {
         let names: std::collections::HashSet<&str> = items.iter().filter_map(|a| a.name.as_deref()).collect();
         items.iter().filter(|a| a.in_reply_to.as_deref().is_none_or(|p| !names.contains(p))).cloned().collect()

@@ -28,7 +28,7 @@ free-pdf-sdk/
   third-party/
 ```
 
-The `.wasm` file is the large one: about 15 MB with Brotli, 23 MB with gzip. Serve it
+The `.wasm` file is the large one: about 23 MB with Brotli, 36 MB with gzip. Serve it
 compressed (brotli or gzip) and cache it; see below.
 
 ## Serve the folder from the page's origin

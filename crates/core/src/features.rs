@@ -53,7 +53,13 @@ pub const FEATURES: &[FeatureDoc] = &[
         true,
         "Adding, editing and deleting form fields, text field tables, tab and calculation order, and field detection.",
     ),
-    f("digitalSignatures", "Digital signatures", "Forms & signing", true, "Signing and certifying with a digital ID (certificate)."),
+    f(
+        "digitalSignatures",
+        "Digital signatures",
+        "Forms & signing",
+        true,
+        "Trusting and exporting signers' certificates in the signatures panel. Signing with a digital ID is not available in the browser.",
+    ),
     f("signaturePanel", "Signature panel", "Forms & signing", false, "The signatures panel: viewing and validating existing digital signatures."),
     f("pages", "Page organization", "Pages & content", true, "Insert, delete, rotate, move, duplicate, crop, replace and number pages."),
     f("bookmarks", "Bookmark editing", "Pages & content", true, "Adding, renaming, moving and deleting bookmarks (viewing them is always on)."),
@@ -78,7 +84,7 @@ pub const FEATURES: &[FeatureDoc] = &[
     f("security", "Security", "Security", true, "Adding or removing passwords and permissions."),
     f("history", "Undo and redo", "Editing", false, "Undo and redo of the changes the other features allow."),
     f("save", "Save", "Output", false, "The viewer's own Save button; the PDF goes to your page in the saveRequested event."),
-    f("download", "Download a copy", "Output", false, "Save As, saving optimized copies, attachments and reports from the viewer."),
+    f("download", "Download a copy", "Output", false, "Save As, saving optimized copies and reports from the viewer."),
     f("export", "Export", "Output", false, "Exporting to Word, PowerPoint, images, HTML and text; extracting and splitting pages."),
     f("print", "Print", "Output", false, "Printing."),
     f("search", "Search", "Viewing", false, "Finding text in the document."),
@@ -137,7 +143,9 @@ impl Mode {
             Mode::Review => "Notes, text boxes and text markup with replies and review status. Nothing else changes.",
             Mode::Annotate => "Every kind of annotation: comments, markup, shapes, ink, stamps, measurement and Fill & Sign. No other edits.",
             Mode::Fill => "Filling in forms and Fill & Sign. No comments, page or content changes.",
-            Mode::Sign => "Form filling, Fill & Sign and digital signatures.",
+            Mode::Sign => {
+                "Filling in forms and Fill & Sign, plus trusting and exporting signers' certificates. Signing with a digital ID is not available in the browser."
+            }
             Mode::Organize => {
                 "Page organization and bookmarks, extracting and splitting pages, and export to other formats (Word, PowerPoint, images, HTML, text). No content or comment changes."
             }
@@ -194,7 +202,7 @@ pub fn feature(key: &str) -> Option<&'static FeatureDoc> {
     FEATURES.iter().find(|f| f.key == key)
 }
 
-/// Features that make annotations (what `importXfdf` and `deleteAllAnnotations` need).
+/// Features that make annotations: `deleteAllAnnotations` needs one of them (`importXfdf` needs `comments`).
 pub const ANNOTATION_FEATURES: &[&str] = &["comments", "markup", "shapes", "ink", "stamps", "measurement", "fillSign"];
 
 /// Interface options: parts of the viewer a host can show or hide.
@@ -270,7 +278,11 @@ pub const UI_FLAGS: &[(&str, bool, &str)] = &[
     ("pageNavigation", true, "Page navigation on the rail."),
     ("menu", true, "The menu bar (File, Edit, View... with the enabled commands)."),
     ("searchBox", true, "The \"Find tools and commands\" box in the top bar (needs the palette feature)."),
-    ("lockLayout", false, "Hides the Reset side panels command (panels are docked: they can't be moved or floated anyway)."),
+    (
+        "lockLayout",
+        false,
+        "Panels and the floating tool bar stay where they are: they can't be dragged, floated or closed from their headers. Reset side panels, the rail's dock-side button and the Preferences rows that choose the panels' sides are hidden. The rail and the View menu still open and close panels.",
+    ),
     ("showPlannedTools", false, "Also list tools that are planned but not available yet."),
     ("externalLinks", true, "Links to web pages in documents may open (after a prompt)."),
 ];
@@ -323,7 +335,7 @@ impl FeatureConfig {
         on
     }
 
-    /// Whether the API may change annotations (`importXfdf`, `deleteAllAnnotations`).
+    /// Whether an annotation feature is on, which `deleteAllAnnotations` needs (`importXfdf` needs `comments`).
     pub fn allows_annotation_changes(&self) -> bool {
         let on = self.enabled();
         ANNOTATION_FEATURES.iter().any(|k| on.contains(k))

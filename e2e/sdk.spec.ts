@@ -320,3 +320,138 @@ test("init rejects a cross-origin baseUrl", async ({ page }) => {
   });
   expect(code).toBe("BAD_REQUEST");
 });
+
+test("an export that asks where to save downloads its file", async ({ page }) => {
+  await open(page, "?mode=organize");
+  const box = await page.locator("iframe").first().boundingBox();
+  if (!box) throw new Error("no iframe");
+  // Export to Word from the command palette. The browser shows no save picker, so the viewer
+  // hands the file over as a download under its suggested name, not to saveRequested.
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Control+k");
+  await page.waitForTimeout(800);
+  await page.keyboard.type("Export to Word", { delay: 40 });
+  await page.waitForTimeout(800);
+  const download = page.waitForEvent("download", { timeout: 60_000 });
+  await page.keyboard.press("Enter");
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("plain-3p.docx");
+  const bytes = readFileSync(await file.path());
+  expect(bytes.subarray(0, 2).toString("latin1"), "a Word file is a zip archive").toBe("PK");
+  expect((await events(page)).some((e) => e.name === "saveRequested")).toBe(false);
+});
+
+/** A one-page PDF whose whole page is a link to `url`. */
+function linkPdf(url: string): number[] {
+  const content = "BT /F1 24 Tf 72 700 Td (The whole page is a link) Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] /Resources << /Font << /F1 6 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Annot /Subtype /Link /Rect [0 0 612 792] /Border [0 0 0] /A << /S /URI /URI (${url}) >> >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Array.from(Buffer.from(pdf, "latin1"));
+}
+
+test("a document's web link opens in a new tab that gets no handle on the viewer or the host page", async ({ page, context }) => {
+  // Every frame's window.open calls, kept on the host page.
+  await page.addInitScript(() => {
+    const original = window.open.bind(window);
+    window.open = (...args: Parameters<typeof window.open>) => {
+      const top = window.top as (Window & { fpsOpens?: string[][] }) | null;
+      if (top) (top.fpsOpens ??= []).push(args.map((a) => String(a)));
+      return original(...args);
+    };
+  });
+  const linked = "<!doctype html><title>Linked page</title>";
+  await context.route("https://link-target.test/**", (route) => route.fulfill({ contentType: "text/html", body: linked }));
+  await open(page, "?mode=view&doc=none");
+  const pages = await page.evaluate(async (bytes) => {
+    const v = (window as unknown as { fps: { viewer: { load: (d: unknown) => Promise<{ pageCount: number }> } } }).fps.viewer;
+    return (await v.load({ data: new Uint8Array(bytes), name: "link.pdf" })).pageCount;
+  }, linkPdf("https://link-target.test/page"));
+  expect(pages).toBe(1);
+  const box = await page.locator("iframe").first().boundingBox();
+  if (!box) throw new Error("no iframe");
+  const opens = (): Promise<string[][]> => page.evaluate(() => (window as unknown as { fpsOpens?: string[][] }).fpsOpens ?? []);
+  // A click on the page asks "Open this web page?", and O, the letter of its Open link button, answers it. Until the
+  // page is laid out the click finds no link, so the pair is tried again. The click lands beside the centred question.
+  await expect
+    .poll(async () => {
+      if ((await opens()).length === 0) {
+        await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.25);
+        await page.waitForTimeout(1000);
+        await page.keyboard.press("o");
+        await page.waitForTimeout(1000);
+      }
+      return (await opens()).length;
+    })
+    .toBeGreaterThan(0);
+  for (const [url, target, features] of await opens()) {
+    expect(url).toBe("https://link-target.test/page");
+    expect(target).toBe("_blank");
+    expect(features?.split(",").sort()).toEqual(["noopener", "noreferrer"]);
+  }
+  // The opened page has no window.opener: no handle on the viewer's frame, nor through it on the host page.
+  await expect.poll(() => context.pages().length).toBeGreaterThan(1);
+  for (const tab of context.pages().filter((p) => p !== page)) {
+    await tab.waitForLoadState("domcontentloaded");
+    expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+  }
+});
+
+test("unsaved changes don't make the browser ask before the host page is left", async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.type());
+    void dialog.dismiss();
+  });
+  await open(page);
+  // Restoring stored comments leaves unsaved changes, which the host decides about (isDirty, dirtyChanged).
+  expect((await call(page, "importXfdf", fixture("review.xfdf"))).value).toBe(6);
+  await expect.poll(async () => (await call(page, "isDirty")).value).toBe(true);
+  // A click in the viewer gives its frame the user activation the browser's question needs.
+  const box = await page.locator("iframe").first().boundingBox();
+  if (!box) throw new Error("no iframe");
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.9);
+  await page.waitForTimeout(1000);
+  expect((await call(page, "isDirty")).value).toBe(true);
+  // The browser asks when a beforeunload listener cancels the event: none does, in any frame.
+  for (const frame of page.frames()) {
+    const cancels = await frame.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(cancels, frame.url()).toBe(false);
+  }
+  // Leaving goes through, and nothing asked.
+  await page.goto("about:blank");
+  expect(dialogs).toEqual([]);
+});
+
+test("load() over a document with unsaved changes fires dirtyChanged before it resolves", async ({ page }) => {
+  await open(page);
+  expect((await call(page, "importXfdf", fixture("review.xfdf"))).value).toBe(6);
+  await expect.poll(async () => (await events(page)).some((e) => e.name === "dirtyChanged" && (e.data as { dirty: boolean }).dirty)).toBe(true);
+  const told = await page.evaluate(async () => {
+    const fps = (window as unknown as { fps: { viewer: { load: (d: unknown) => Promise<unknown> }; events: Array<{ name: string; data: unknown }> } }).fps;
+    await fps.viewer.load({ url: "/fixtures/plain-3p.pdf" });
+    return fps.events.filter((e) => e.name === "dirtyChanged").map((e) => (e.data as { dirty: boolean }).dirty);
+  });
+  expect(told.at(-1), "the last dirtyChanged before load() resolved").toBe(false);
+  expect((await call(page, "isDirty")).value).toBe(false);
+});

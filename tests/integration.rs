@@ -209,6 +209,27 @@ fn import_refuses_form_values_and_skips_missing_pages() {
 }
 
 #[test]
+fn import_refuses_xfdf_that_pdfcraft_reads_as_xfa_data() {
+    let (mut s, id) = open(plain_pdf(1));
+    let behind = |comments: usize| {
+        format!(
+            r#"<?xml version="1.0"?>{}<xfdf><annots><square page="0" rect="40,40,80,80" name="c1" title="A"/></annots></xfdf>"#,
+            "<!--c-->".repeat(comments)
+        )
+    };
+    assert_eq!(import(&mut s, id, &behind(99), false), Ok(1), "pdfcraft finds the root behind the declaration and 99 comments");
+    // Behind 100, pdfcraft reads the file as XFA data, which an XFA form takes as its data or refuses: refused in every
+    // document, before anything is deleted.
+    let refused = import(&mut s, id, &behind(100), true).err();
+    assert_eq!(refused.as_ref().map(|e| e.code), Some(ErrorCode::XfdfInvalid));
+    assert!(refused.is_some_and(|e| e.message.starts_with("pdfcraft would read this XFDF as XFA form data")));
+    assert_eq!(doc::annotations(&s, id).map(|l| l.len()), Ok(1));
+    // A file whose root isn't <xfdf> is refused as not XFDF.
+    let other = import(&mut s, id, "<form1><name>Ada</name></form1>", false).err();
+    assert_eq!(other.map(|e| (e.code, e.message)), Some((ErrorCode::XfdfInvalid, "not XFDF: the root element is not <xfdf>".to_owned())));
+}
+
+#[test]
 fn reimporting_the_same_comments_replaces_them_by_name() {
     let (mut s, id) = open(plain_pdf(3));
     let review = fixture_text("review.xfdf");
@@ -340,4 +361,33 @@ fn the_documents_own_export_reads_past_the_host_limit() {
     );
     assert_eq!(xfdf::read(&big).map(|v| v.len()).map_err(|e| e.code), Err(ErrorCode::TooLarge));
     assert_eq!(xfdf::read_export(&big).map(|v| v.len()).ok(), Some(1));
+}
+
+#[test]
+fn third_party_names_the_pinned_pdfcraft_and_the_crates_the_patches_modify() {
+    // scripts/collect-notices.mjs writes third-party/README.md for the pins: the upstream commit in
+    // Cargo.toml, the modified build in Cargo.lock and the craft-i18n commit. The README and NOTICE
+    // name every pdfcraft crate the patches modify (`patchedCrates` in that script).
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap_or_default();
+    let cargo_toml = read("Cargo.toml");
+    let pin = "git = \"https://github.com/storytold/pdfcraft\", rev = \"";
+    let upstream = cargo_toml.split_once(pin).and_then(|(_, rest)| rest.get(..40)).unwrap_or_default();
+    let i18n = read("craft-i18n.rev");
+    let readme = read("third-party/README.md");
+    for rev in [upstream, fps_core::PDFCRAFT_REV, i18n.trim()] {
+        assert!(
+            rev.len() == 40 && readme.contains(&format!("`{rev}`")),
+            "third-party/README.md does not name {rev:?}: run scripts/collect-notices.mjs"
+        );
+    }
+    let script = read("scripts/collect-notices.mjs");
+    let list = script.split_once("const patchedCrates = [").and_then(|(_, rest)| rest.split_once("];")).map(|(list, _)| list).unwrap_or_default();
+    let names: Vec<&str> = list.split("name: \"").skip(1).filter_map(|item| item.split_once('"').map(|(name, _)| name)).collect();
+    assert!(!names.is_empty(), "scripts/collect-notices.mjs lists no patchedCrates");
+    let notice = read("NOTICE");
+    for name in names {
+        assert!(notice.contains(&format!("({name})")), "NOTICE does not name ({name}), a pdfcraft crate the patches modify");
+        assert!(readme.contains(&format!("({name})")), "third-party/README.md does not name {name}: run scripts/collect-notices.mjs");
+    }
 }

@@ -65,8 +65,11 @@ need consent. You can clear them in your browser's settings at any time.
 |---|---|
 | `fps-theme` | Whether you picked the light or dark theme. |
 | `fps-consent` | Your choice in the cookie banner and when you made it, so we don't ask on every page. We ask again after 13 months. |
-| `free-pdf-sdk` (live demo) | The viewer's preferences, such as theme, language, layout, the comment author name you enter and the names of recently opened files. |
+| `free-pdf-sdk/config.toml` (live demo) | The viewer's preferences, such as theme, language, layout, the comment author name you enter, the signatures, initials and stamps you save, and the names of recently opened files. |
+| `free-pdf-sdk/config.toml.bak` (live demo) | The previous copy of those preferences, kept in case the current one is damaged. |
+| `free-pdf-sdk/config.aside-<n>.toml` (live demo, only if your preferences were damaged) | Preferences the viewer could not read, for example after something other than the viewer changed them, set aside unchanged so nothing in them is lost (`<n>` counts up from 1). The viewer doesn't delete them. |
 | `egui_memory_ron` (live demo) | The viewer's interface state, such as panel and window layout. |
+| `free-pdf-sdk` (live demo, until December 2026) | Where earlier versions of the viewer kept its preferences. The demo no longer reads or writes it. |
 
 ## Other services the pages load
 

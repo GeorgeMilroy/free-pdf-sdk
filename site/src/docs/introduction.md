@@ -36,8 +36,8 @@ The package is `@mecorelabs/free-pdf-sdk`, licensed MIT OR Apache-2.0.
 - **Fill & Sign**: typed text, checkmarks, dates, and drawn or typed signatures and initials
   placed on the page; filling in PDF forms.
 - **Authoring**, when you turn it on: page organization, bookmark editing, content editing,
-  form design, flattening, redaction, accessibility tagging, PDF/A conversion, digital
-  signatures and document security.
+  form design, flattening, redaction, accessibility tagging, PDF/A conversion and document
+  security.
 - **Modes and feature switches**: start from one of eight presets and turn individual features
   on or off. A feature that is off is hidden from every menu, toolbar, panel and shortcut, and
   refused if it is reached anyway. Any configuration without an editing feature is read-only.

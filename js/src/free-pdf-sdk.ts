@@ -31,7 +31,8 @@ export const MODES = ["view", "review", "annotate", "fill", "sign", "organize", 
 /**
  * Viewer mode: a preset of {@link Feature | features}. `view` is read-only; `review` adds notes
  * and text markup; `annotate` every kind of annotation and Fill & Sign; `fill` form filling and
- * Fill & Sign; `sign` adds digital signatures; `organize` pages and bookmarks; `edit` full
+ * Fill & Sign; `sign` adds trusting and exporting signers' certificates (signing with a
+ * digital ID is not available in the browser); `organize` pages and bookmarks; `edit` full
  * authoring without security, redaction, digital signatures or JavaScript; `full` everything
  * except JavaScript. Fine-tune any mode with {@link InitOptions.features}.
  */
@@ -105,7 +106,12 @@ export interface UiOptions {
   searchBox?: boolean;
   /** Show (true) or hide (false) right-hand panels; unlisted panels show when their feature is on. */
   panels?: Partial<Record<PanelName, boolean>>;
-  /** Hides the Reset side panels command (panels are docked: they can't be moved or floated anyway) (default false). */
+  /**
+   * Panels and the floating tool bar stay where they are: they can't be dragged, floated or
+   * closed from their headers. Reset side panels, the rail's dock-side button and the
+   * Preferences rows that choose the panels' sides are hidden. The rail and the View menu still
+   * open and close panels (default false).
+   */
   lockLayout?: boolean;
   /** Also list tools that are planned but not available yet (default false). */
   showPlannedTools?: boolean;

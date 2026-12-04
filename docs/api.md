@@ -74,7 +74,9 @@ Notes:
 * `importXfdf` returns how many of the XFDF's top-level comments are in the document afterwards
   (replies are not counted; comments on pages the document doesn't have are skipped). An XFDF
   with no comments imports 0 without an error. It imports comments only: an XFDF carrying form
-  field values (`<fields>` with fields) is refused with `XFDF_INVALID`. With `replace: true` the
+  field values (`<fields>` with fields) is refused with `XFDF_INVALID`, and so is one pdfcraft
+  would read as XFA form data, as it can when a long prolog (for example more than 100
+  comments) comes before the `<xfdf>` element. With `replace: true` the
   existing comments are deleted first; nothing is deleted when the XFDF is invalid.
 * `save()` marks the document saved (`isDirty()` becomes false, `dirtyChanged` fires).
 * `deleteAllAnnotations()` also deletes locked comments. Each comment is deleted as its own

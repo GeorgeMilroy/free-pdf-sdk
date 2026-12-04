@@ -45,7 +45,7 @@ test("modes are feature presets; overrides and ui options round-trip through get
   expect(result.organize.readOnly).toBe(false);
 });
 
-test("annotation calls are refused without an annotation feature, allowed with one", async ({ page }) => {
+test("importXfdf is refused without the comments feature and allowed with it; deleteAllAnnotations without an annotation feature", async ({ page }) => {
   await open(page, "?mode=organize");
   const codes = await page.evaluate(async () => {
     const v = (window as unknown as { fps: { viewer: Api } }).fps.viewer;

@@ -59,17 +59,20 @@ comments.
 
 `importXfdf` changes the document, so it needs:
 
-- **An annotation feature.** At least one of `comments`, `markup`, `shapes`, `ink`, `stamps`,
-  `measurement` or `fillSign` must be on, otherwise it rejects with `READ_ONLY`. `view` and
-  `organize` have none; every other mode has at least one (`fill` and `sign` have `fillSign`).
+- **The `comments` feature.** Without it, it rejects with `READ_ONLY`. `review`, `annotate`,
+  `edit` and `full` have it; `view`, `organize`, `fill` and `sign` don't.
 - **Permission from the document.** If the PDF's security forbids comments, it rejects with
   `NOT_PERMITTED` until you unlock it with the owner password (see
   [Protected documents](#protected-documents)).
-- **Comments only.** XFDF that carries form field values is refused with `XFDF_INVALID`.
+- **Comments only.** XFDF that carries form field values is refused with `XFDF_INVALID`. So is
+  XFDF that pdfcraft would read as an XFA form's data, as it can when a long prolog (for
+  example more than 100 comments) comes before the `<xfdf>` element.
 
-Turning off a single annotation feature does not filter what you import: with
+Turning off another annotation feature does not filter what you import: with
 `features: { stamps: false }` users can't add stamps, but stamps in the XFDF are still
-imported and shown.
+imported and shown. With `replace: true`, though, the call rejects with `READ_ONLY` when the
+document already holds a comment whose kind's feature is off (a stamp, here), as
+`deleteAllAnnotations` does: it would have to delete it.
 
 ### Show stored comments read-only
 
@@ -137,9 +140,10 @@ viewer.on("annotationsChanged", ({ count }) => {
 const deleted = await viewer.deleteAllAnnotations();
 ```
 
-Deletes every comment, locked ones included, and resolves to how many there were. Like
-`importXfdf`, it rejects with `READ_ONLY` when no annotation feature is on and with
-`NOT_PERMITTED` when the document's security forbids comments.
+Deletes every comment, locked ones included, and resolves to how many there were. It rejects
+with `READ_ONLY` when no annotation feature is on (`comments`, `markup`, `shapes`, `ink`,
+`stamps`, `measurement` or `fillSign`) or the document holds a comment whose kind's feature is
+off, and with `NOT_PERMITTED` when the document's security forbids comments.
 
 ## Set the author of new comments
 

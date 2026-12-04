@@ -221,8 +221,8 @@ export function Contract() {
 - [ ] **The viewer is rendered on the server.** In Next.js, Nuxt, SvelteKit or Angular SSR,
       mount it in the browser only. It needs `window`, WebGL and an iframe.
 - [ ] **Read-only by surprise.** The default mode is `view`. Pass `mode: "annotate"` (or
-      another mode) to allow changes; `importXfdf` and `deleteAllAnnotations` reject with
-      `READ_ONLY` when no annotation feature is on.
+      another mode) to allow changes; `importXfdf` rejects with `READ_ONLY` without the
+      `comments` feature, and `deleteAllAnnotations` without an annotation feature.
 - [ ] **Not awaiting calls.** Every method is async and rejects with a `FreePdfError` whose
       `code` tells you what went wrong.
 

@@ -179,6 +179,20 @@ isDirty(): Promise<boolean>
 
 Whether the document has unsaved changes. Resolves to `false` when no document is open.
 
+The viewer never makes the browser ask "Leave site?" when your page is closed, reloaded or left:
+whether to warn about unsaved changes is up to your page. A `beforeunload` listener can't wait
+for `isDirty()`, so keep the last `dirtyChanged` value:
+
+```ts
+let unsaved = false;
+viewer.on("dirtyChanged", ({ dirty }) => {
+  unsaved = dirty;
+});
+window.addEventListener("beforeunload", (event) => {
+  if (unsaved) event.preventDefault();
+});
+```
+
 #### `save`
 
 ```ts
@@ -211,9 +225,9 @@ skipped). An XFDF with no comments imports 0. **Needs a document.**
 
 | Rejects with | When |
 |---|---|
-| `READ_ONLY` | No annotation feature is on (for example `view` or `organize` mode), or the document can't be edited. |
+| `READ_ONLY` | The `comments` feature is off (for example in `view`, `organize`, `fill` or `sign` mode), with `replace` the document holds a comment whose kind's feature is off, or the document can't be edited. |
 | `NOT_PERMITTED` | The document's security doesn't allow comments; unlock it with the owner password. |
-| `XFDF_INVALID` | The XFDF can't be read, or it holds form field values (it imports comments only). |
+| `XFDF_INVALID` | The XFDF can't be read, it holds form field values (it imports comments only), or pdfcraft would read it as XFA form data, as it can when a long prolog (for example more than 100 comments) comes before the `<xfdf>` element. |
 | `TOO_LARGE` | The XFDF is larger than 32 MiB. |
 
 #### `exportXfdf`
@@ -241,8 +255,9 @@ deleteAllAnnotations(): Promise<number>
 ```
 
 Deletes every comment, locked ones included, and resolves to how many there were.
-**Needs a document.** Rejects with `READ_ONLY` (no annotation feature is on, or the document
-can't be edited) or `NOT_PERMITTED` (the document's security doesn't allow comments).
+**Needs a document.** Rejects with `READ_ONLY` (no annotation feature is on, the document holds
+a comment whose kind's feature is off, or the document can't be edited) or `NOT_PERMITTED` (the
+document's security doesn't allow comments).
 
 #### `setAuthor`
 
@@ -446,8 +461,8 @@ Messages are in English and meant for logs, not for users: switch on `code`.
 | `NEEDS_PASSWORD` | The document needs a password to open. |
 | `WRONG_PASSWORD` | The password is wrong. |
 | `NOT_PERMITTED` | The document's security settings don't allow this; unlock it with the owner password. |
-| `READ_ONLY` | No annotation feature is on (for example in `view` mode), or the document can't be edited. |
-| `XFDF_INVALID` | The XFDF could not be read, or it holds form field values. |
+| `READ_ONLY` | `importXfdf` without the `comments` feature, `deleteAllAnnotations` without an annotation feature (for example in `view` mode), either one (`importXfdf` with `replace`) when the document holds a comment whose kind's feature is off, or the document can't be edited. |
+| `XFDF_INVALID` | The XFDF could not be read, it holds form field values, or pdfcraft would read it as XFA form data (see `importXfdf`). |
 | `TOO_LARGE` | A value is larger than the protocol allows (see [Limits](#limits)). |
 | `BUSY` | A document is loading, or the request expired before the viewer could run it. |
 | `INTERNAL` | Something failed inside the viewer, or the viewer could not start (for example without WebGL). |

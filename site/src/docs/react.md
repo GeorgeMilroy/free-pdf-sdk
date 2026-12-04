@@ -259,9 +259,10 @@ Notes on the example:
 - `onDocumentLoaded` can fire before the ref's `viewer()` is set for the first document, so
   `restoreComments` waits with `whenReady()`.
 - `annotate` mode includes comments, markup, shapes, ink, stamps, measurement, Fill & Sign,
-  undo history and Save, and nothing that edits pages or content. `importXfdf` and
-  `deleteAllAnnotations` need an annotation feature: without one (`view` or `organize` mode,
-  say) they reject with `READ_ONLY`. See [Annotations and XFDF](/docs/annotations-and-xfdf/).
+  undo history and Save, and nothing that edits pages or content. `importXfdf` needs the
+  `comments` feature and `deleteAllAnnotations` an annotation feature: without them (`view` or
+  `organize` mode, say) they reject with `READ_ONLY`. See
+  [Annotations and XFDF](/docs/annotations-and-xfdf/).
 - XFDF carries the comments only. To keep form fields, flattened content or page changes, save
   the PDF itself with `viewer.save()` (or from `onSaveRequested`).
 

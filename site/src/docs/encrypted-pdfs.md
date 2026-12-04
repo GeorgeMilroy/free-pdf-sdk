@@ -177,7 +177,7 @@ the viewer offers; the document's permissions can only restrict it further. For 
 | `NEEDS_PASSWORD` | `init` or `load` without a password, for a file that needs one to open. | Ask for the password and call `load` again with it. |
 | `WRONG_PASSWORD` | `init` or `load` with a password that doesn't open the file; `unlock` with a wrong owner password. Also sent as an `error` event when a load's owner password is wrong. | Ask again. |
 | `NOT_PERMITTED` | `importXfdf` or `deleteAllAnnotations` on a document whose security forbids comments. | Unlock with the owner password, then retry. |
-| `READ_ONLY` | `importXfdf` or `deleteAllAnnotations` while no annotation feature is on (for example in `view` mode). | Not a document problem: choose a mode with annotations. |
+| `READ_ONLY` | `importXfdf` without the `comments` feature, or `deleteAllAnnotations` without an annotation feature (for example in `view` mode); either one (`importXfdf` with `replace: true`) when the document holds a comment whose kind's feature is off; or a document that can't be edited. | Turn on the feature the call needs, or choose a mode that has it. A document that can't be edited can't be changed in any mode. |
 | `NO_DOCUMENT` | `unlock` or `getPermissions` before a document is open. | Open a document first. |
 | `TOO_LARGE` | A password longer than 1024 characters. | |
 
