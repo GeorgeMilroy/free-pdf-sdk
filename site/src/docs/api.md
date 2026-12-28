@@ -557,7 +557,7 @@ interface Permissions {
 ```
 
 `canAnnotate` is `true` only when the document allows both adding comments and modifying it,
-because importing comments needs both. A file protected with an owner password that forbids
+because `importXfdf` needs both. A file protected with an owner password that forbids
 commenting reports `false` until you call `unlock(ownerPassword)`.
 
 ### `Annotation`

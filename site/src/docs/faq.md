@@ -36,8 +36,9 @@ Work through these in order; the browser's developer console usually names the c
 
 ## The right-hand rail looks crowded
 
-The rail stacks a button per panel at the top and the zoom and page controls at the bottom. Below
-roughly 700 px of height the two groups overlap. Give the viewer more height, or trim the rail:
+The rail stacks a button per panel at the top and the zoom and page controls at the bottom. In a
+short viewer the panel buttons scroll above the zoom and page controls, and in a very short one
+the controls scroll too. Give the viewer more height, or trim the rail:
 
 ```ts
 ui: {

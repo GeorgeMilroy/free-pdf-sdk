@@ -9,7 +9,7 @@ use std::sync::Arc;
 use fps_core::ErrorCode;
 use fps_core::doc;
 use fps_core::xfdf::{self, AnnotationInfo};
-use fps_tests::{OWNER_PASSWORD, fixture_text, pdf_with_annots, plain_pdf, protected_owner_only, unnamed_thread_pdf};
+use fps_tests::{OWNER_PASSWORD, fixture_text, pdf_with_annots, plain_pdf, protected, protected_owner_only, unnamed_thread_pdf};
 use pdfcraft_engine::{DocId, Session};
 
 fn open(bytes: Vec<u8>) -> (Session, DocId) {
@@ -268,6 +268,25 @@ fn owner_protected_aes256_reports_no_commenting_until_unlocked() {
     let (s2, id2) = open(saved.to_vec());
     assert!(s2.get(id2).expect("doc").info.encrypted);
     assert!(!doc::permissions(s2.get(id2).expect("doc")).can_annotate, "still owner-protected");
+    assert_eq!(doc::annotations(&s2, id2).map(|l| l.len()), Ok(6));
+}
+
+/// A document that lets the user comment but not copy: the host still lists and exports its comments, the ones made in
+/// the session included (pdfcraft's own export refuses them).
+#[test]
+fn comments_are_read_from_a_document_that_denies_copying() {
+    // Everything but copying (bit 5).
+    let bytes = protected(3, "", OWNER_PASSWORD, -4 & !(1 << 4)).expect("fixture");
+    let (mut s, id) = open(bytes);
+    let p = doc::permissions(s.get(id).expect("doc"));
+    assert!(p.can_annotate && !p.can_copy, "{p:?}");
+    assert_eq!(doc::annotations(&s, id).map(|l| l.len()), Ok(0));
+    assert_eq!(import(&mut s, id, &fixture_text("review.xfdf"), false), Ok(6));
+    assert_eq!(doc::annotations(&s, id).map(|l| l.len()), Ok(6));
+    assert!(doc::export_xfdf(&s, id).is_ok_and(|x| x.contains("<annots>") && !x.contains("<fields>")));
+    let saved = doc::save_bytes(&s, id).expect("saves");
+    let (s2, id2) = open(saved.to_vec());
+    assert!(!doc::permissions(s2.get(id2).expect("doc")).can_copy, "still protected");
     assert_eq!(doc::annotations(&s2, id2).map(|l| l.len()), Ok(6));
 }
 

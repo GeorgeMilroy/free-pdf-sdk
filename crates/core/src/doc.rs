@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use pdfcraft_engine::{DataFormat, DocId, Document, Edit, Session};
+use pdfcraft_engine::{DataFormat, DocId, Document, Edit, EditError, Session};
 use serde::Serialize;
 
 use crate::error::{ErrorCode, RpcError, from_edit_error};
@@ -23,8 +23,8 @@ pub struct Permissions {
     pub can_unlock: bool,
 }
 
-/// The permissions of `doc`. Importing XFDF additionally needs pdfcraft's "modify" permission,
-/// so `canAnnotate` is true only when both are granted: what the host can rely on.
+/// The permissions of `doc`. `canAnnotate` is true only when the document allows both commenting and
+/// changing it, which the API asks for to import comments ([`plan_import`]): what the host can rely on.
 pub fn permissions(doc: &Document) -> Permissions {
     Permissions {
         can_annotate: doc.allows_annotation() && doc.allows_modification(),
@@ -41,8 +41,20 @@ pub fn page_count(doc: &Document) -> usize {
 }
 
 /// The document's comments as XFDF (author in `title`, 0-based `page`).
+///
+/// pdfcraft's own export needs the document's copying permission, for what its menus let the user take out. The host
+/// has the file's bytes already and keeps the comments made on it, so the API reads them whatever the document lets
+/// the user copy; the viewer's Export comments still follows the permission.
 pub fn export_xfdf(session: &Session, id: DocId) -> Result<String, RpcError> {
-    let bytes = session.export_data(id, DataFormat::Xfdf, true, false).map_err(|e| from_edit_error(&e))?;
+    let bytes = match session.export_data(id, DataFormat::Xfdf, true, false) {
+        Err(EditError::NotPermitted(_)) => {
+            let doc = session.get(id).ok_or_else(RpcError::no_document)?;
+            let cos = pdfcraft_cos::Document::open_with_password(Arc::clone(&doc.bytes), doc.password.as_deref())
+                .map_err(|e| RpcError::internal(format!("the comments could not be read: {e}")))?;
+            return Ok(pdfcraft_xfdf::export_xfdf(&cos, true, false, &doc.name));
+        }
+        other => other.map_err(|e| from_edit_error(&e))?,
+    };
     String::from_utf8(bytes).map_err(|_| RpcError::internal("the XFDF export is not UTF-8"))
 }
 
@@ -176,7 +188,8 @@ pub fn plan_import(doc: &Document, xfdf_text: &str) -> Result<ImportPlan, RpcErr
         let names: std::collections::HashSet<&str> = items.iter().filter_map(|a| a.name.as_deref()).collect();
         items.iter().filter(|a| a.in_reply_to.as_deref().is_none_or(|p| !names.contains(p))).cloned().collect()
     };
-    // pdfcraft imports data under its "modify" permission (bit 4), not only "annotate" (bit 6).
+    // The API imports comments only where the document may be changed (bit 4), as `canAnnotate` says. pdfcraft itself
+    // would also take them with "annotate" (bit 6) alone.
     if !items.is_empty() && !doc.allows_modification() {
         return Err(RpcError::new(
             ErrorCode::NotPermitted,

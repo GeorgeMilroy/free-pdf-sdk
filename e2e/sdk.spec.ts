@@ -39,6 +39,24 @@ async function events(page: Page): Promise<Array<{ name: string; data: unknown }
   return page.evaluate(() => (window as unknown as { fps: { events: Array<{ name: string; data: unknown }> } }).fps.events);
 }
 
+/** How many of the viewer's pixels have the find bar's match colour (a light orange over the page). */
+async function highlighted(page: Page): Promise<number> {
+  const png = (await page.locator("iframe").first().screenshot()).toString("base64");
+  return page.evaluate(async (png) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+      if (r > 240 && g > 200 && g - b > 35) count++;
+    }
+    return count;
+  }, png);
+}
+
 test("init, load, events and version", async ({ page }) => {
   await open(page);
   const names = (await events(page)).map((e) => e.name);
@@ -63,12 +81,12 @@ test("init, load, events and version", async ({ page }) => {
 // without the catalogs would quietly be English only: every one must be offered.
 const LANGUAGES = [
   "en", "ja", "zh-hans", "zh-hant", "cs", "pt-br", "de", "es", "fr", "ru", "kk", "bg", "te", "hu", "uk", "it", "ar", "ckb",
-  "fa", "pl", "sl", "el", "tr", "lt", "id", "vi", "fi", "sq", "th", "ca", "ro", "lo", "hi", "ko", "nb", "bs",
+  "fa", "pl", "sl", "el", "tr", "lt", "id", "vi", "fi", "sq", "th", "ca", "ro", "lo", "hi", "ko", "nb", "bs", "he",
 ];
 
 test("every interface language is available, with the documented fallback", async ({ page }) => {
   await open(page);
-  expect(LANGUAGES).toHaveLength(36);
+  expect(LANGUAGES).toHaveLength(37);
   for (const code of LANGUAGES) {
     expect((await call(page, "setLocale", code)).value, code).toBe(code);
   }
@@ -169,6 +187,31 @@ test("view mode is read-only through the API", async ({ page }) => {
   expect((await call(page, "setMode", "view")).ok).toBe(true);
   expect((await call(page, "deleteAllAnnotations")).code).toBe("READ_ONLY");
   expect(((await call(page, "getAnnotations")).value as unknown[]).length).toBe(6);
+});
+
+// Page text is read by background jobs, which the browser build has to run itself: 0.2.9 did not,
+// so nothing could be copied or found.
+test("the document's text can be copied and found", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, "?mode=view");
+  const box = await page.locator("iframe").first().boundingBox();
+  if (!box) throw new Error("no iframe");
+  await page.evaluate(() => navigator.clipboard.writeText("untouched"));
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.8);
+  await expect.poll(async () => {
+    // The pages are read after they are drawn, so an early copy can come before their text.
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+c");
+    return page.evaluate(() => navigator.clipboard.readText());
+  }).toMatch(/Page 1\s+Free PDF SDK synthetic fixture[^]*Page 3/);
+  // Clears the selection; away from the first click, or the two make a double click.
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.9);
+  await page.keyboard.press("Control+f");
+  await page.waitForTimeout(500);
+  expect(await highlighted(page), "nothing is highlighted before the search").toBeLessThan(50);
+  await page.keyboard.type("synthetic", { delay: 30 });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => highlighted(page), { message: "the match is highlighted" }).toBeGreaterThan(500);
 });
 
 test("view mode: shortcuts and clicks in the viewer change nothing", async ({ page }) => {

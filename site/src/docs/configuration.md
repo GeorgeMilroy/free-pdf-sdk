@@ -313,7 +313,8 @@ await viewer.setUi({ panels: { layers: false, attachments: false, comments: true
 ```
 
 Setting a panel to `true` does not turn its feature on: the signatures panel still needs
-`signaturePanel`, the accessibility and tags panels need `accessibility`.
+`signaturePanel`, the accessibility and tags panels need `accessibility`. The Properties panel
+of a selected picture has no name here: it comes and goes with the `editContent` feature.
 
 ## Hide single commands (`disabledElements`)
 

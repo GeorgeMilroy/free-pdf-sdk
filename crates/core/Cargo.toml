@@ -11,8 +11,10 @@ publish = false
 workspace = true
 
 [dependencies]
+pdfcraft-cos = { workspace = true }
 pdfcraft-engine = { workspace = true }
 pdfcraft-render = { workspace = true }
+pdfcraft-xfdf = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 roxmltree = "0.21.2"

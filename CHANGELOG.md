@@ -7,6 +7,113 @@ postMessage protocol are the public surface.
 
 ## [Unreleased]
 
+pdfcraft updated from 0.23.2 to upstream's current development version. No change to the
+JavaScript API or the postMessage protocol.
+
+### Fixed
+
+- Text can be copied and searched: in 0.2.9 Select all and Copy copied nothing, and the find bar
+  stayed at "Searching…" without finding a match (`copy` and `search` features).
+- Signing with a photo of a signature: the signature pad's Scan tab stayed empty in the browser
+  (`fillSign` feature).
+- Text in form fields and boxes being edited is no longer lost or applied twice when the page
+  scrolls away, another tool or page is chosen, a script resets the form or the document is
+  saved; a page change in the middle of typing keeps the text with its own field.
+- Forms: comb fields follow their alignment, a push button takes the focus on a click and with
+  Tab, the page scrolls under a focused check box, radio button or list, a value longer than its
+  field shows from its start, changing a field's alignment in Field Properties also changes a
+  widget that set its own, and moving a field without a parent keeps what it inherits.
+- Forms: flattening keeps the fields of other pages and hidden fields it leaves in place, and
+  deleting pages keeps a field that another page still shows and drops the bookmarks of the
+  deleted pages.
+- Form scripts (`javascript` feature): a field's mouse, focus and close actions run in order,
+  messages keep their title, icon and buttons and are all shown, a value a script assigns goes
+  through the field's Format script, and a script that fails says so in one notice.
+- XFA forms: times and dates keep and show their display pattern, scripts reach fields with
+  accented names and the nearest instance of a repeating section, fields that can't be typed in
+  show their data, Thai text no longer shows as "?", bookmarks follow their pages when the form
+  is laid out again, and many FormCalc functions treat empty values and dates as Acrobat does.
+- Rendering: more fonts with numbered or Mac Roman glyph names draw the right letters,
+  and a callout's leader line past its box is drawn.
+- Text: copied and searched text comes from the page as displayed, replacement text that spans
+  several lines is used for all of them, and separate paragraphs or text in different clipping
+  shapes are no longer joined.
+- Edit text (`editContent` feature): moving a paragraph takes its clipping with it; wrapped,
+  slanted, right-aligned and right-to-left lines keep their place and size; Bold and Italic keep
+  the selected word selected; a change that can't be made leaves the paragraph as it was; and
+  added text keeps its place after its page is rotated or cropped.
+- Headers and footers: Update changes only the header or footer chosen, and removing Bates
+  numbers leaves the other headers (`editContent` feature).
+- Comments: moving a comment works when the file stores its position indirectly, a fill chosen in
+  Comment Properties takes its opacity in the same dialog, a callout's box no longer shrinks with
+  its font size, circular text boxes fit their text, and the eraser leaves the parts of a drawing
+  it doesn't touch.
+- `getAnnotations()` lists a reply under the comment it names on its own page, for files whose
+  comments are numbered anew on each page.
+- The find bar's up and down arrows step through the matches; clicking them did nothing
+  (`search` feature).
+- Measurement: scales and lengths on pages with a larger unit size (UserUnit) are right, and
+  millimetre scales stay exact (`measurement` feature).
+- Redaction (`redaction` feature): Apply also checks narrow marks, faint paint, vertical text and
+  Type 3 fonts under a mark, refuses instead of leaving ink behind, removes page thumbnails and
+  the metadata of partly redacted pictures, and no longer refuses drawings with labels all over
+  the page. Sanitize clears actions of form controls that no page reaches.
+- Accessibility: auto-tagging accepts pages edited with Edit text and refuses pages whose tags it
+  would break, and links on a page are Tab stops that Enter follows.
+- Optimize PDF and Reduce file size refuse a copy that doesn't open again, resized pictures keep
+  their own transparency, and pictures whose size is stored indirectly are handled (`download`
+  feature).
+- Pages: page boxes, page label styles, transitions and separations survive page changes, and a
+  page change is refused on a damaged file that shows other pages than it would change (`pages`
+  feature).
+- Two-page view turns by whole spreads again after End, Previous view returns to the exact
+  scroll position, and the page box accepts a number past the end (it goes to the last page) and
+  says when nothing matches.
+- Menus, long result lists, tool lists and dialogs scroll in short viewers instead of being cut
+  off, and the pages stay usable when panels fill a small viewer.
+- Security advisory in a dependency: serde_json (RUSTSEC-2026-0650).
+
+### Added
+
+- Hebrew (`he`), right to left: the interface is now in 37 languages.
+- **Properties** panel: the selected picture's position, size, opacity and turn, with Replace
+  image and Save image as (`editContent` feature).
+- Organize pages ▸ **Scale pages…** fits or fills the pages' content to a new size, and a page's
+  menu can insert its duplicate before as well as after it (`pages` feature).
+- Edit text: **Superscript** and **Subscript** raise or lower any selected text; before, only
+  characters with a Unicode superscript or subscript form changed (`editContent` feature).
+- Ctrl+F with text selected searches for that text (`search` feature).
+- Print ▸ **Print colours as black** prints pages as pure black and white pictures (`print`
+  feature).
+- Prepare a form: copy and paste the selected fields, drag or nudge several at once as one undo
+  step, and **Copy into Grid…** (`formDesign` feature).
+- The text a highlight, underline, strikethrough or squiggly line marks can be changed after it is
+  made (`markup` feature), and copied comments pasted on another page land where they were.
+- The page and zoom controls can sit in a bar above the document instead of in the rail
+  (`preferences` feature), and they have a **Full screen** button.
+- Preferences: leave the bottom of each page (footers) out of text selection, show the art, trim
+  and bleed boxes, and hide the validation marks over signatures (`preferences` feature).
+- A notice names what could not be drawn on a page.
+
+### Changed
+
+- Reduce file size asks for the image quality first, Screen / email or Print, and remembers it
+  (`download` feature).
+- The default floating toolbar has Undo and Redo.
+- The File and Edit menus are ordered in Acrobat's sections.
+- Exporting comments or form data from the viewer's menus needs the document's permission to
+  copy. `exportXfdf()` and `getAnnotations()` still work on a document that doesn't allow copying.
+- Importing from the viewer's menus no longer needs the permission to change the document:
+  permission to fill in forms is enough for form data, and permission to comment for comments.
+  `importXfdf()` still needs the permission to change it.
+- Drawing a rectangle with the Crop tool opens Set Page Boxes with its margins filled in instead of
+  cropping at once (`pages` feature).
+- Escape goes back to the Select tool.
+- The viewer's `.wasm` is 25.7 MB with Brotli (was 22.7 MB) and 40.5 MB with gzip (was 36.0 MB).
+
+Based on pdfcraft upstream commit `e3bdf0c4` (its version reads 0.23.1; it holds the fixes of
+0.23.2).
+
 ## [0.2.9] - 2026-12-04
 
 pdfcraft updated from 0.21.1 to 0.23.2. No change to the JavaScript API or the postMessage

@@ -425,14 +425,21 @@ pub struct AnnotationInfo {
 ///
 /// Top level: no `inreplyto`, or one naming an annotation that isn't there (an orphan is kept,
 /// never dropped). Replies to replies join the thread of their root. Review-status replies
-/// (`state`) are not listed as replies.
+/// (`state`) are not listed as replies. A name is looked up on the reply's own page first, then in the
+/// whole document, as pdfcraft's import does: some tools number their comments anew on each page.
 pub fn threads(items: &[XfdfAnnot]) -> Vec<AnnotationInfo> {
     use std::collections::HashMap;
     let by_name: HashMap<&str, usize> = items.iter().enumerate().filter_map(|(i, a)| a.name.as_deref().map(|n| (n, i))).collect();
+    let on_page: HashMap<(Option<u32>, &str), usize> =
+        items.iter().enumerate().filter_map(|(i, a)| a.name.as_deref().map(|n| ((a.page, n), i))).collect();
+    let parent_of = |a: &XfdfAnnot| -> Option<usize> {
+        let name = a.in_reply_to.as_deref()?;
+        on_page.get(&(a.page, name)).or_else(|| by_name.get(name)).copied()
+    };
     // The top-level ancestor of item i (bounded walk: a reply cycle ends at the item itself).
     let root_of = |mut i: usize| -> usize {
         for _ in 0..items.len() {
-            let Some(parent) = items.get(i).and_then(|a| a.in_reply_to.as_deref()).and_then(|p| by_name.get(p)).copied() else { return i };
+            let Some(parent) = items.get(i).and_then(parent_of) else { return i };
             if parent == i {
                 return i;
             }
@@ -440,7 +447,7 @@ pub fn threads(items: &[XfdfAnnot]) -> Vec<AnnotationInfo> {
         }
         i
     };
-    let is_top = |i: usize| items.get(i).is_some_and(|a| a.in_reply_to.as_deref().is_none_or(|p| !by_name.contains_key(p)));
+    let is_top = |i: usize| items.get(i).is_some_and(|a| parent_of(a).is_none());
     let mut out: Vec<AnnotationInfo> = Vec::new();
     let mut slot: HashMap<usize, usize> = HashMap::new();
     for (i, a) in items.iter().enumerate() {
@@ -508,6 +515,18 @@ mod tests {
         assert_eq!(first.replies[1].contents.as_deref(), Some("Reply to reply"));
         assert_eq!(list[1].page_index, 2);
         assert_eq!(list[2].contents.as_deref(), Some("Line one\ntwo"));
+    }
+
+    #[test]
+    fn a_reply_joins_the_comment_of_that_name_on_its_own_page() {
+        let xfdf = r#"<xfdf xmlns="http://ns.adobe.com/xfdf/"><annots>
+            <square page="0" rect="1,1,2,2" name="1"/><text page="0" rect="1,1,2,2" name="2" inreplyto="1"><contents>first page</contents></text>
+            <square page="1" rect="1,1,2,2" name="1"/><text page="1" rect="1,1,2,2" name="2" inreplyto="1"><contents>second page</contents></text>
+        </annots></xfdf>"#;
+        let list = threads(&read(xfdf).unwrap_or_default());
+        let replies: Vec<_> =
+            list.iter().map(|a| (a.page_index, a.replies.iter().filter_map(|r| r.contents.as_deref()).collect::<Vec<_>>())).collect();
+        assert_eq!(replies, [(0, vec!["first page"]), (1, vec!["second page"])]);
     }
 
     #[test]

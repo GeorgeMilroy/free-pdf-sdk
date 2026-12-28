@@ -68,7 +68,7 @@ All methods are async and reject with `FreePdfError { code, message }`. The Type
 Notes:
 
 * `permissions.canAnnotate` is true only when the document's security allows both adding
-  comments and importing them (pdfcraft imports under the "modify" permission). For files
+  comments and changing it: `importXfdf` needs both. For files
   protected with an owner password that forbids commenting, it is `false` until
   `unlock(ownerPassword)`.
 * `importXfdf` returns how many of the XFDF's top-level comments are in the document afterwards
